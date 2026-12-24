@@ -1,6 +1,7 @@
-# swrm
-
-**One terminal app for all your coding agents.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <img alt="swrm: one terminal app for all your coding agents. Claude, Codex, OpenCode, Antigravity and Cursor come together in it." src="docs/assets/banner-light.svg">
+</picture>
 
 [![CI](https://github.com/maxpill/swrm/actions/workflows/ci.yml/badge.svg)](https://github.com/maxpill/swrm/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/maxpill/swrm)](https://github.com/maxpill/swrm/releases/latest)
@@ -8,15 +9,7 @@
 
 swrm sits around the command-line agents you already use: Claude Code, Codex, OpenCode, Antigravity and Cursor. It never replaces them and never talks to a model itself. It gives them one session browser, one shared config, and a way to hand work from one to another.
 
-![The swrm session browser: a list of sessions from several CLIs beside a conversation](docs/demo.gif)
-
-- **Every session in one list.** Browse, read, search, resume, fork and trash conversations from all your CLIs. → [Sessions](docs/sessions.md)
-- **Carry on in another CLI.** The new agent gets the conversation as its own history, not as a pasted wall of text. → [Handoff](docs/handoff.md)
-- **Config you write once.** Skills, instructions, MCP servers, slash commands and subagents are synced both ways. → [Sync](docs/sync.md)
-- **One guard for every agent.** Rules such as "never `rm -rf /`" and "ask before a force push" apply in each CLI. → [Guard](docs/guard.md)
-- **Profiles.** Keep a work and a personal account, or run a CLI against another provider. → [Profiles](docs/profiles.md)
-- **Agents working together.** Ask one agent from another, or give the same task to several and pick the best result. → [Ask](docs/ask.md), [Race and blame](docs/race-and-blame.md)
-- **Cost and search across all of them.** → [Search and stats](docs/search-and-stats.md)
+![The swrm session browser: sessions from four CLIs in one list, a whole conversation in the reader, then the cost of all of them](docs/assets/demo.gif)
 
 ## Install
 
@@ -47,6 +40,48 @@ swrm wizard     # finds your CLIs, offers a starter guard policy, then the first
 ```
 
 swrm does not write to a CLI's config until you run a sync. `swrm sync --dry-run` shows every change first.
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/how-it-works-dark.svg">
+  <img alt="Claude, Codex, OpenCode and Antigravity feed one session list. All five CLIs share one config, synced both ways; Cursor shares only MCP servers." src="docs/assets/how-it-works-light.svg">
+</picture>
+
+- **Every session in one list.** Browse, read, search, resume, fork and trash conversations from all your CLIs. → [Sessions](docs/sessions.md)
+- **Carry on in another CLI.** The new agent gets the conversation as its own history, not as a pasted wall of text. → [Handoff](docs/handoff.md)
+- **Config you write once.** Skills, instructions, MCP servers, slash commands and subagents are synced both ways. → [Sync](docs/sync.md)
+- **One guard for every agent.** Rules such as "never `rm -rf /`" and "ask before a force push" apply in each CLI. → [Guard](docs/guard.md)
+- **Profiles.** Keep a work and a personal account, or run a CLI against another provider. → [Profiles](docs/profiles.md)
+- **Agents working together.** Ask one agent from another, or give the same task to several and pick the best result. → [Ask](docs/ask.md), [Race and blame](docs/race-and-blame.md)
+- **Cost and search across all of them.** → [Search and stats](docs/search-and-stats.md)
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b><a href="docs/handoff.md">Carry on in another CLI</a></b><br>
+      Press <code>c</code>, pick where to go, and see what the next agent will get.
+      <a href="docs/handoff.md"><img alt="Handing a Claude conversation to Codex, with a preview of what Codex receives" src="docs/assets/handoff.gif"></a>
+    </td>
+    <td width="50%" valign="top">
+      <b><a href="docs/guard.md">Write a guard rule</a></b><br>
+      Test it while you type, also against a command hidden behind <code>ssh</code>.
+      <a href="docs/guard.md"><img alt="Writing a guard rule in a form that shows the verdict for a test command" src="docs/assets/guard.gif"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b><a href="docs/race-and-blame.md">Race three agents</a></b><br>
+      Run your tests on each result, take one, then ask who wrote a line.
+      <a href="docs/race-and-blame.md"><img alt="Three agents work on one task; the table shows time, cost and test results, and one result is picked" src="docs/assets/race.gif"></a>
+    </td>
+    <td width="50%" valign="top">
+      <b><a href="docs/search-and-stats.md">See where the money goes</a></b><br>
+      Cost by CLI, day and model, read from the files on your machine.
+      <a href="docs/search-and-stats.md"><img alt="The stats screen: cost for each CLI, a daily chart, models and plan limits" src="docs/assets/stats.png"></a>
+    </td>
+  </tr>
+</table>
 
 ## What works in which CLI
 

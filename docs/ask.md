@@ -8,6 +8,11 @@ git diff | swrm ask claude@work "review this diff" -       # - adds stdin to the
 swrm ask --continue codex/<id> "and what about an empty table?"
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ask-dark.svg">
+  <img alt="Claude asks Codex, Codex asks Antigravity, and the answers come back. A third level is refused." src="assets/ask-light.svg">
+</picture>
+
 It works with Claude Code, Codex and Antigravity. The task uses the profile, plan and guard that you already set up, and its conversation shows up in the session list.
 
 | Option          | Effect                                               |

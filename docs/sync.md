@@ -7,6 +7,15 @@ swrm sync --dry-run     # what would change, in every file
 swrm sync
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/sync-dark.svg">
+  <img alt="An MCP server added in Codex goes into the store, and from there into Claude, OpenCode, Antigravity and Cursor." src="assets/sync-light.svg">
+</picture>
+
+The sync screen (`4`) shows the plan before anything is written:
+
+![The sync screen lists what the store would take in and what each CLI would get](assets/sync.png)
+
 ## What is shared
 
 | Item                  | In the store                | In the CLIs                                                                |

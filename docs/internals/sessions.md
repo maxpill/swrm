@@ -2,6 +2,28 @@
 
 This part reads each CLI's transcripts into sessions and turns, caches them, searches them, and tracks usage and cost. The code is in `internal/adapter` (one subpackage per CLI), `internal/session` (cache, scan, resume), `internal/stats` (usage and cost), `internal/pricing`, `internal/search`, `internal/trash`, `internal/live`, `internal/blame` and `internal/race`.
 
+Where each screen gets its data:
+
+```mermaid
+flowchart LR
+  files[("transcripts<br/>of each CLI")]
+  state[("state files of Claude<br/>and Codex, and ps")]
+  prices[("price table")]
+
+  files --> scan["session.ScanAll"] --> cache[("session cache")]
+  files --> usage["stats.ScanUsage"] --> gob[("usage.gob:<br/>tokens, no prices")]
+  cache --> update["search.Update"] --> index[("search.gob")]
+  files --> update
+  state --> live["live.Read<br/>every 3 s"]
+
+  cache & live --> list["session list"]
+  files -- "on demand" --> reader["reader"]
+  index --> search["search"]
+  gob & prices --> stats["stats and cost"]
+```
+
+The files of the CLIs are the only source. Every cache can be rebuilt from them, except pins, tags, trash and the usage of deleted sessions.
+
 ## Tool calls
 
 Tool calls ride on `Message.Tools`. They are never turns of their own. `adapter.ToolFolder` never puts them on a "You" turn.

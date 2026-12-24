@@ -34,6 +34,7 @@ A change is done when tests, vet and lint pass and you have seen the changed com
 | [terminal UI](docs/internals/tui.md)                                  | `tui`, `chromalexers`                                               |
 | [testing](docs/internals/testing.md)                                  | `testenv`, `e2e`, `adapter/conformance`                             |
 | [releasing](docs/internals/releasing.md)                              | `.goreleaser.yaml`, `install.sh`, `install`                         |
+| [pictures](docs/internals/pictures.md)                                | `scripts/art`, `scripts/demo`, `docs/assets`                        |
 
 ## Rules
 

@@ -54,6 +54,39 @@ internal/testenv/  hermetic test HOME/SWRM_HOME/env isolation
 internal/e2e/      end-to-end tests + a fake vendor CLI
 ```
 
+The main dependencies. Helper, setup and check packages are left out.
+
+```mermaid
+flowchart TB
+  cmd["cmd/swrm"]
+  tui["tui"]
+  data["session · search · stats<br/>live · trash · export"]
+  handoff["handoff"]
+  race["race · blame"]
+  delegate["delegate"]
+  a2a["a2a"]
+  syncer["syncer"]
+  hook["hookruntime"]
+  launch["launch"]
+  account["account"]
+  variant["variant"]
+  store["store · store/hooks"]
+  adapter["adapter, one per CLI"]
+  files[("the CLIs' own files")]
+
+  cmd --> tui & data & handoff & race & a2a & syncer & hook & launch
+  tui --> data & handoff & syncer & launch
+  a2a --> delegate
+  cmd --> delegate
+  delegate & handoff --> account
+  account --> launch
+  launch --> variant
+  syncer --> variant
+  syncer & variant & hook --> store
+  data & race & store --> adapter
+  adapter --> files
+```
+
 ## Adding a CLI
 
 - Write an `adapter.Adapter` for the CLI.

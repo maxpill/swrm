@@ -2,6 +2,26 @@
 
 The guard decides whether an agent's shell command runs. The rules live in a policy file, the matcher is in `internal/store/hooks`, and the hook entry point is in `internal/hookruntime`. Each CLI gets the policy in its own form: a hook, a permission map, or native permission rules.
 
+What happens when a CLI with a hook wants to run a command:
+
+```mermaid
+flowchart TD
+  cli["the CLI is about to run a tool"] -- "JSON on stdin" --> extract{"hooks.ExtractCommand:<br/>is it a shell command?"}
+  extract -- "no" --> allow["allow"]
+  extract -- "yes" --> policy["read policy.toml"]
+  policy --> cands["split, unwrap and mask it<br/>into candidate strings"]
+  cands --> deny{"does a deny rule match?"}
+  deny -- "yes" --> denied["deny"]
+  deny -- "no" --> ask{"does an ask rule match?"}
+  ask -- "no" --> allow
+  ask -- "yes" --> asked["ask: a question, or a warning<br/>in a CLI that cannot ask"]
+  extract -. "unreadable" .-> denied
+  policy -. "missing or broken" .-> denied
+  asked -. "SWRM_HOOK_STRICT=1" .-> denied
+```
+
+A hook that takes longer than 10 s denies as well.
+
 ## Rules must be checkable before they are saved
 
 - `Policy.Explain` records every rule considered and why one was skipped.

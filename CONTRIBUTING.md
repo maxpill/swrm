@@ -24,7 +24,7 @@ The tests run offline and in temporary homes. They never touch your own CLI conf
 - A bug fix comes with a test that fails without it.
 - A change to a screen updates the golden files: `go test ./internal/tui -update`, then read the diff.
 - Test data is made up. Never paste a real transcript, path, name or key.
-- The user docs and `CHANGELOG.md` are updated if behaviour changed.
+- The user docs and `CHANGELOG.md` are updated if behaviour changed. The pictures are made by scripts: see [pictures](docs/internals/pictures.md).
 
 ## Where things are
 

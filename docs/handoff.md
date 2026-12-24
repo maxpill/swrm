@@ -9,7 +9,14 @@ swrm handoff claude/<id> --to codex
 swrm handoff codex/<id> --to claude@work --note "finish the tests first"
 ```
 
+![Pressing c on a Claude conversation, choosing Codex and reading what it will get](assets/handoff.gif)
+
 ## What the target receives
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/handoff-dark.svg">
+  <img alt="A Claude conversation continues in Codex with the same turns. Below, the three ways: fork, history, prompt." src="assets/handoff-light.svg">
+</picture>
 
 swrm picks the best way that works:
 

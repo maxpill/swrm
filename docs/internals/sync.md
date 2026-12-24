@@ -2,6 +2,23 @@
 
 The store (`internal/store`) holds the canonical config: MCP servers, skills, commands, agents, rules, models, hook policy and memory. Its one sync engine, `store.Layout.Sync`, writes that config into each CLI's vendor files. `internal/syncer` is the only entry point: `syncer.Run` for explicit and background passes, `syncer.BeforeLaunch` before a launch.
 
+One pass of `store.Layout.Sync`:
+
+```mermaid
+flowchart TD
+  detect["find the installed CLIs"] --> lock["take the sync lock"]
+  lock --> discover["Discover: what a CLI has<br/>and the store does not"]
+  discover --> way{"one_way?"}
+  way -- "no" --> adopt["Adopt: copy it into the store"]
+  adopt --> pull["pullBack: edits and deletions<br/>made since the baseline"]
+  pull --> rules["take rules from the primary CLI<br/>and models from each CLI"]
+  rules --> write["write the store into each CLI<br/>and profile home"]
+  way -- "yes: only report it" --> write
+  write --> base["save the new baselines<br/>in materialize.lock.json"]
+```
+
+`--adopt` runs the Adopt step under `one_way` too.
+
 ## Backups and file modes
 
 Backups hold secrets, so they are private.

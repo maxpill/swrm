@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.gif binary
+*.png binary
+docs/assets/*.svg linguist-generated
 *.golden -text
 **/testdata/** -text
 internal/chromalexers/** -text linguist-vendored

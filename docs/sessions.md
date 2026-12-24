@@ -4,6 +4,8 @@
 
 `swrm sessions` prints the same list, and `--json` makes it machine-readable. `swrm -` resumes the most recent session of the current folder, and `swrm - --any` the most recent one anywhere.
 
+![The session list: three sessions open now, then the rest by day, with the selected conversation on the right](assets/sessions.png)
+
 ## The screens
 
 | Key | Screen   | What it is for                                                                |

@@ -2,6 +2,21 @@
 
 Profiles are stored and changed in `internal/variant`. `internal/launch` builds the environment of each launch. `internal/account` knows who is signed in and what plan is left, and `internal/guard` judges the launch before it runs.
 
+A direct launch, step by step:
+
+```mermaid
+flowchart TD
+  typed["swrm claude"] --> sync["syncer.BeforeLaunch:<br/>at most 3 s, never stops a launch"]
+  sync --> resolve["variant.Resolve, first match wins:<br/>the named profile, the deepest bound folder,<br/>the default, the standard profile"]
+  resolve --> failover["account.Failover,<br/>only with a failover list"]
+  failover --> env["launch.Env: the shell's environment,<br/>then the profile's, then --env"]
+  env --> guards{"guard.CheckAll"}
+  guards -- "ok, or a warning" --> run["exec the CLI"]
+  guards -- "block" --> stop["stop with an error"]
+  resolve -. "no such profile" .-> stop
+  env -. "unset $VAR or missing token" .-> stop
+```
+
 ## Flag parsing
 
 - Parsers with value flags pass their arguments through `splitFlags` first, so `--flag=value` works. It never changes a flag's own value or anything after `--`.

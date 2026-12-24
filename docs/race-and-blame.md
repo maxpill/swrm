@@ -6,6 +6,11 @@
 swrm race "make the importer stream large files" claude codex@work --test "go test ./..."
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/race-dark.svg">
+  <img alt="One task goes to three agents, each in its own worktree. Two pass the tests, and one result is staged in your checkout." src="assets/race-light.svg">
+</picture>
+
 Each agent gets a git worktree and a branch of its own, so they do not get in each other's way or in yours. In Ghostty and Terminal.app each one opens in a new tab. In other terminals swrm prints the commands to run.
 
 ```sh
@@ -18,6 +23,8 @@ swrm race clean <id>                # remove the worktrees and branches
 
 `pick` changes nothing when the result conflicts with your checkout. `clean` refuses while an agent still runs or holds work you did not take. The conversations stay in the session list.
 
+![A race from start to finish: the results with test outcomes, the pick, then blame on the changed file](assets/race.gif)
+
 ## Blame: who wrote this line
 
 ```sh
@@ -26,6 +33,11 @@ swrm blame internal/server.go:40-60
 ```
 
 For each line you get the conversation and the prompt that produced it. swrm compares `git blame` with the edits recorded in your transcripts, so there is nothing to install in the repository.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/blame-dark.svg">
+  <img alt="Lines of a Go file lead to the conversations that wrote them, each marked exact, likely or near. One line has no conversation." src="assets/blame-light.svg">
+</picture>
 
 | Match    | Meaning                                                                               |
 | -------- | ------------------------------------------------------------------------------------- |

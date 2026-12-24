@@ -31,7 +31,14 @@ message = "this is production"
 
 Deny beats ask, and ask beats allow. A glob covers the whole command, and a trailing ` *` also matches the command without arguments.
 
+![Writing a rule in the manage screen, with the verdict for a test command changing as you type](assets/guard.gif)
+
 ## How a command is read
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/guard-dark.svg">
+  <img alt="A command is split at the double ampersand, then ssh and sudo are peeled away. The kubectl command inside matches an ask rule." src="assets/guard-light.svg">
+</picture>
 
 The guard does not only compare text. It splits `a && b | c`, looks inside `bash -c '…'`, `ssh host '…'`, `sudo`, `env`, `xargs`, `find -exec`, `uv run`, `npx` and similar wrappers, and ignores text that is only data, such as a commit message or a heredoc for `cat`.
 

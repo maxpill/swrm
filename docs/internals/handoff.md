@@ -10,6 +10,22 @@ The target must receive the conversation as its own history. A pasted transcript
 
 Every adapter's `Messages` is converted into one version-free type, `handoff.Bundle`. `handoff.Plan` is a pure function, covered by table tests. It picks one of three deliveries.
 
+```mermaid
+flowchart TD
+  start["handoff.Run"] --> doc["bundle the conversation<br/>and write the transcript file"]
+  doc --> same{"same CLI, its standard profile,<br/>same folder, and it can fork?"}
+  same -- "yes" --> fork["fork: the CLI copies the session"]
+  same -- "no" --> can{"can swrm write<br/>this CLI's sessions?"}
+  can -- "yes" --> seed["native: write a new session"]
+  seed --> check{"does it read back<br/>the same?"}
+  check -- "yes" --> resume["resume it"]
+  check -- "no" --> drop["remove it"]
+  drop --> prompt["prompt: one message<br/>holds the conversation"]
+  can -- "no" --> prompt
+```
+
+`--mode native` skips the fork and turns both ways to the prompt into an error. `--mode prompt` goes straight to it.
+
 ## Deliveries
 
 - **fork**: the same CLI, the standard variant, the default account, and a session on the CLI's own provider. The CLI forks the session itself, with `adapter.Forker`:

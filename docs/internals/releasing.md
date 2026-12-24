@@ -37,4 +37,5 @@ Check these before the first public release:
 - Force pushes to `main` and deletion of `main` are blocked.
 - Secret scanning with push protection is on.
 - Private vulnerability reporting is on. `SECURITY.md` and the issue form link to it.
+- `docs/assets/social-preview.png` is uploaded under Settings → General → Social preview. GitHub has no API for it.
 - Dependabot alerts are on. `.github/dependabot.yml` covers version updates.

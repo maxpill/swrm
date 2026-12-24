@@ -24,6 +24,8 @@ For a single run, `swrm claude --env NAME=VALUE` does the same without a profile
 
 The `clis` tab of the manage screen (`3`) does all of this with a form.
 
+![The clis tab: every CLI with its profiles, and the account, plan limits, home and folders of the selected one](assets/profiles.png)
+
 ## How each CLI is kept apart
 
 | CLI         | What an account profile sets                             |
@@ -39,6 +41,11 @@ Homes are under `~/.config/swrm/accounts/<cli>/<name>`. Claude Code and Codex ho
 `swrm profile token claude@work` stores a token. On macOS it goes to the keychain. On Linux it goes to a file with mode 0600 in the profile's home.
 
 ## Defaults and folders
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/profiles-dark.svg">
+  <img alt="The folder decides what swrm claude starts: your own login, a second account, or another provider." src="assets/profiles-light.svg">
+</picture>
 
 ```sh
 swrm profile default claude@work              # what plain `swrm claude` starts
