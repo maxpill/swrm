@@ -37,17 +37,19 @@ changelog:
 release:
   prerelease: auto
 
-# GoReleaser v2.10+ recommends Homebrew Casks for distributing prebuilt
-# binaries. On every non-prerelease tag, publish/update Casks/swrm.rb in
-# maxpill/homebrew-tap. A separate token is required because GitHub's default
-# Actions token cannot write to another repository.
+# On every non-prerelease tag, update Casks/swrm.rb in maxpill/homebrew-tap.
+# The default Actions token cannot write to another repository, so this pushes
+# over SSH with a deploy key that can write to the tap only.
 homebrew_casks:
   - name: swrm
     binaries:
       - swrm
     homepage: "https://github.com/maxpill/swrm"
     description: "One terminal app for all your coding agents"
-    caveats: "Run `swrm wizard` after installation."
+    caveats: |
+      Run `swrm wizard` after installation.
+      Before you uninstall swrm, take its guard out of your CLIs. It denies every command once swrm is gone:
+      https://github.com/maxpill/swrm/blob/main/docs/configuration.md#updating-and-removing
     # The binaries are unsigned; without this Gatekeeper refuses to run them.
     hooks:
       post:
@@ -55,11 +57,13 @@ homebrew_casks:
           on_macos do
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/swrm"]
           end
-    # Without the tap token there is nothing to push with; skip instead of
-    # failing the release after its assets are already published.
-    skip_upload: '{{ if eq (envOrDefault "HOMEBREW_TAP_GITHUB_TOKEN" "") "" }}true{{ else }}auto{{ end }}'
+    # Without the key there is nothing to push with; skip instead of failing
+    # the release after its assets are already published.
+    skip_upload: '{{ if eq (envOrDefault "HOMEBREW_TAP_DEPLOY_KEY" "") "" }}true{{ else }}auto{{ end }}'
     repository:
       owner: maxpill
       name: homebrew-tap
       branch: main
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+      git:
+        url: "git@github.com:maxpill/homebrew-tap.git"
+        private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"

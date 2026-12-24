@@ -71,7 +71,7 @@ The bundle holds the store and your profiles, without logins. Values that look l
 
 ## Updating and removing
 
-`swrm self-update` installs the latest release after checking its checksum. `swrm update --all` updates the vendor CLIs.
+`swrm self-update` installs the latest release after checking its checksum. An swrm from npm, pnpm, Bun, uv, pipx or Homebrew is updated by that manager instead, and `self-update` prints the command. `swrm update --all` updates the vendor CLIs.
 
 To remove swrm, first take its guard hook out of the CLIs, because the hook denies every command once the binary is gone:
 
@@ -79,7 +79,7 @@ To remove swrm, first take its guard hook out of the CLIs, because the hook deni
 swrm policy list                    # then `swrm policy remove <id>` for each rule
 swrm sync
 swrm alias --remove
-rm "$(command -v swrm)"
+rm "$(command -v swrm)"             # or uninstall it with the package manager you used
 ```
 
 Skills and commands that swrm shared are links or copies from `~/.config/swrm`. Keep that folder, or copy what you need out of it, before you delete it.

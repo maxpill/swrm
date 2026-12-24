@@ -2,7 +2,7 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor version can change commands and file formats.
 
-## [0.3.0] - unreleased
+## [0.3.0] - 2026-12-24
 
 The first public release.
 
@@ -11,4 +11,5 @@ The first public release.
 - Two-way sync of skills, instructions, MCP servers, slash commands, subagents, guard rules and default models, with Cursor for MCP servers.
 - A command guard with one policy for every CLI.
 - Profiles for accounts and providers, with folder bindings, login state and plan usage.
+- Installs from npm, PyPI (as `swrm-cli`), Homebrew or a script, for macOS and Linux on arm64 and amd64.
 - `swrm ask` and an A2A server, `swrm race`, `swrm blame`, live sessions with macOS notifications, and usage statistics with a monthly budget.
