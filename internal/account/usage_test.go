@@ -151,8 +151,8 @@ func TestNonClaudeProbesReportUnknownAndUseTheProfileHome(t *testing.T) {
 	for _, cli := range []string{"codex", "antigravity", "opencode"} {
 		home := t.TempDir()
 		u := UsageFor(ctx, &variant.Variant{CLI: cli, Name: "u-" + cli, Home: home}, false)
-		if u.Known() || u.Note == "" {
-			t.Errorf("%s usage = %+v, want only a note", cli, u)
+		if u.Known() || !strings.HasPrefix(u.Note, "Model: default") {
+			t.Errorf("%s usage = %+v, want only a note that names no model", cli, u)
 		}
 	}
 	codexHome := t.TempDir()

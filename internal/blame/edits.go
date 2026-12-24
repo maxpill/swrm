@@ -34,15 +34,47 @@ const (
 type target struct {
 	rel   string
 	roots []string
+	real  *sync.Map // folder → the same folder with its symlinks followed
+}
+
+func newTarget(rel string, roots []string) target {
+	t := target{rel: rel, real: &sync.Map{}}
+	for _, r := range roots {
+		t.roots = append(t.roots, t.follow(r))
+	}
+	return t
+}
+
+// follow resolves the symlinks of a folder, or of its nearest parent that still exists.
+func (t target) follow(dir string) string {
+	if real, ok := t.real.Load(dir); ok {
+		return real.(string)
+	}
+	real, rest := dir, ""
+	for head := dir; ; {
+		if r, err := filepath.EvalSymlinks(head); err == nil {
+			real = filepath.Join(r, rest)
+			break
+		}
+		up := filepath.Dir(head)
+		if up == head {
+			break
+		}
+		head, rest = up, filepath.Join(filepath.Base(head), rest)
+	}
+	t.real.Store(dir, real)
+	return real
 }
 
 // matches reports whether an edited path is the file: in a checkout git lists,
 // or in one since removed from where agents put theirs.
 func (t target) matches(path string) bool {
-	head, ok := strings.CutSuffix(config.PathKey(filepath.ToSlash(path)), "/"+config.PathKey(t.rel))
-	if !ok {
+	path = filepath.ToSlash(path)
+	cut := len(path) - len(t.rel) - 1
+	if cut <= 0 || config.PathKey(path[cut:]) != "/"+config.PathKey(t.rel) {
 		return false
 	}
+	head := config.PathKey(t.follow(path[:cut]))
 	for _, r := range t.roots {
 		root := config.PathKey(r)
 		if head == root {
@@ -77,6 +109,7 @@ func (t target) named(path string) bool {
 // below reports whether a session started where it could have edited the file by
 // a path that does not hold t.rel: below a checkout's root.
 func (t target) below(cwd string) bool {
+	cwd = t.follow(cwd)
 	return slices.ContainsFunc(t.roots, func(r string) bool {
 		return strings.HasPrefix(config.PathKey(cwd), config.PathKey(r)+"/")
 	})
@@ -84,9 +117,9 @@ func (t target) below(cwd string) bool {
 
 // around reports a session that ran in, above or below a checkout.
 func (t target) around(cwd string) bool {
-	return t.below(cwd) || slices.ContainsFunc(t.roots, func(r string) bool {
-		return cwd != "" && strings.HasPrefix(config.PathKey(r)+"/", config.PathKey(filepath.Clean(cwd))+"/")
-	})
+	return cwd != "" && (t.below(cwd) || slices.ContainsFunc(t.roots, func(r string) bool {
+		return strings.HasPrefix(config.PathKey(r)+"/", config.PathKey(filepath.Clean(t.follow(cwd)))+"/")
+	}))
 }
 
 // cachedEdit is what one call wrote to one file, its lines as hashes.

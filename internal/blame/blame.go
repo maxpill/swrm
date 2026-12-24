@@ -101,7 +101,7 @@ func File(ctx context.Context, path string, from, to int, sessions []adapter.Ses
 		return nil, err
 	}
 	roots = append(roots, races...)
-	edits, err := editsOf(ctx, target{rel: rel, roots: roots}, sessions)
+	edits, err := editsOf(ctx, newTarget(rel, roots), sessions)
 	return join(attribute(lines, edits)), err
 }
 

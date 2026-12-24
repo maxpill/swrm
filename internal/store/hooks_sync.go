@@ -60,7 +60,7 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// ErrHookBinaryNotAbsolute means no stable swrm path is known, so no hook is written.
+// ErrHookBinaryNotAbsolute means no stable swrm path is known (npx, uvx, go run), so no hook is written.
 var ErrHookBinaryNotAbsolute = errors.New("swrm binary path is not absolute")
 
 func ownedHookEntry(command string) bool {

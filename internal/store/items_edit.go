@@ -38,7 +38,7 @@ func commandSkillCLIs(installed []adapter.Installed) string {
 }
 
 func handEditedNote(label, kind, name, path string) string {
-	return fmt.Sprintf("%-12s %-7s %-24s edited by hand in %s — left as is; edit the store's copy, or sync --reconcile to overwrite", label, kind, name, path)
+	return fmt.Sprintf("%-12s %-11s %-24s edited by hand in %s — left as is; edit the store's copy, or sync --reconcile to overwrite", label, kind, name, path)
 }
 
 // itemDir is one physical dir of command or agent files and every CLI on it.
@@ -225,7 +225,7 @@ func (l Layout) pullItemEdits(dirs []*itemDir, lock *Lock, items map[string][]sr
 					rep.itemConflicts[e.path] = true
 				}
 				rep.Notes = append(rep.Notes, fmt.Sprintf(
-					"%-12s %-7s %-24s %s %s — kept the store's version; %s", "store", kind, item.Name, why, editors(es), then))
+					"%-12s %-11s %-24s %s %s — kept the store's version; %s", "store", kind, item.Name, why, editors(es), then))
 			}
 			if len(moved) > 0 {
 				conflict(moved, "changed in the store and in", "sync --reconcile overwrites the edit")
@@ -245,7 +245,7 @@ func (l Layout) pullItemEdits(dirs []*itemDir, lock *Lock, items map[string][]sr
 				rep.Errs = append(rep.Errs, fmt.Errorf("%s %s edited in %s: %w", kind, item.Name, editors(edits), err))
 				continue
 			}
-			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-7s %-24s %s ← %s", "store", kind, item.Name, verb, editors(edits)))
+			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-11s %-24s %s ← %s", "store", kind, item.Name, verb, editors(edits)))
 			if kind == "agent" {
 				had := droppedAgentKeys(item.Content, false)
 				lost := slices.DeleteFunc(droppedAgentKeys(merged, false), func(k string) bool { return slices.Contains(had, k) })
@@ -510,7 +510,7 @@ func (l Layout) syncCommandSkills(items []srcItem, frozen map[string]bool, lock 
 			}
 			continue
 		}
-		line := fmt.Sprintf("%-12s %-7s %-24s updated", label, "command", name)
+		line := fmt.Sprintf("%-12s %-11s %-24s updated", label, "command", name)
 		where := "a backup is made first"
 		if !opts.DryRun {
 			if edited || (there && !has) {
@@ -533,7 +533,7 @@ func (l Layout) syncCommandSkills(items []srcItem, frozen map[string]bool, lock 
 		}
 		if edited {
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s %-7s %-24s edited by hand in %s — overwritten with the store's version, %s", label, "command", name, path, where))
+				"%-12s %-11s %-24s edited by hand in %s — overwritten with the store's version, %s", label, "command", name, path, where))
 		}
 	}
 	if opts.DryRun {

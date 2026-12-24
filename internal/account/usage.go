@@ -250,7 +250,7 @@ func probeAntigravityUsage(v *variant.Variant) Usage {
 	if v.Home != "" {
 		home = v.Home
 	}
-	model := "Gemini 2.5 Pro"
+	model := "default"
 	settingsPath := filepath.Join(home, ".gemini", "antigravity-cli", "settings.json")
 	if data, err := os.ReadFile(settingsPath); err == nil {
 		var s struct {
@@ -277,7 +277,7 @@ func probeCodexUsage(ctx context.Context, v *variant.Variant) Usage {
 			h = filepath.Join(home, ".codex")
 		}
 	}
-	model := "gpt-5.6-terra"
+	model := "default"
 	configPath := filepath.Join(h, "config.toml")
 	if data, err := os.ReadFile(configPath); err == nil {
 		for _, line := range strings.Split(string(data), "\n") {

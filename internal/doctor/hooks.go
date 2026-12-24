@@ -118,7 +118,7 @@ func hooksCheck(l store.Layout, lock *store.Lock, cliID string, t adapter.Config
 	desired, changed, _, err := l.SyncHooks(cliID, t, swrmBin, true)
 	if errors.Is(err, store.ErrHookBinaryNotAbsolute) {
 		return Check{CLI: cliID, Name: "hooks", Status: Warn,
-			Detail: "swrm binary " + strconv.Quote(swrmBin) + " is not an absolute path, so hooks are not written (set SWRM_BIN)"}
+			Detail: "swrm binary " + strconv.Quote(swrmBin) + " is not an installed one, so hooks are not written — install swrm first, or set SWRM_BIN to its full path"}
 	}
 	if err != nil {
 		return Check{CLI: cliID, Name: "hooks", Status: Fail, Detail: err.Error()}

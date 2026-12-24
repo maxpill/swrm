@@ -208,7 +208,7 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 						// A plugin's server has no store copy to carry the edit into.
 						if cur, has := owned[name]; has && !defEqual(cur, *it.Seen) {
 							rep.Notes = append(rep.Notes, fmt.Sprintf(
-								"%-12s mcp   %-24s is a plugin's: the edit made in %s is overwritten with the plugin's version", "store", name, label))
+								"%-12s mcp         %-24s is a plugin's: the edit made in %s is overwritten with the plugin's version", "store", name, label))
 						}
 					}
 					if !inStore || !m.MCP.Enabled(id, name) {
@@ -226,7 +226,7 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 						merged := mergeDef(*it.Seen, cur, store)
 						if merged.Command == "" && merged.URL == "" {
 							rep.Notes = append(rep.Notes, fmt.Sprintf(
-								"%-12s mcp   %-24s edited in %s to have no command or url — ignored", "store", name, label))
+								"%-12s mcp         %-24s edited in %s to have no command or url — ignored", "store", name, label))
 							continue
 						}
 						changes[name] = append(changes[name], mcpChange{cli: label, def: merged})
@@ -243,12 +243,12 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 					renamed++
 					if err := ValidateMCPDef(name, def); err != nil {
 						rep.Notes = append(rep.Notes, fmt.Sprintf(
-							"%-12s mcp   %-24s added in %s is not shared, left as yours: %v", "store", name, label, err))
+							"%-12s mcp         %-24s added in %s is not shared, left as yours: %v", "store", name, label, err))
 						rep.holdMCP(label, name, def)
 						for _, old := range dels {
 							if seen := base[old].Seen; seen != nil && defEqual(*seen, def) {
 								rep.Notes = append(rep.Notes, fmt.Sprintf(
-									"%-12s mcp   %-24s renamed to %q in %s — a rename is not a deletion; it is restored under its own name", "store", old, name, label))
+									"%-12s mcp         %-24s renamed to %q in %s — a rename is not a deletion; it is restored under its own name", "store", old, name, label))
 								dels = slices.DeleteFunc(dels, func(n string) bool { return n == old })
 								break
 							}
@@ -304,7 +304,7 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 						_, err := os.Lstat(filepath.Join(t.SkillsDir, name))
 						if os.IsNotExist(err) && fileExists(l.CommandPath(name)) && fileExists(l.commandSkillDir(name)) && enabledIn(m.Commands, skillSharers[skillDir], name) {
 							rep.Notes = append(rep.Notes, fmt.Sprintf(
-								"%-12s skill  %-24s command's skill link deleted in %s — relinked; disable it under [commands] in the manifest to keep it out", "store", name, label))
+								"%-12s skill       %-24s command's skill link deleted in %s — relinked; disable it under [commands] in the manifest to keep it out", "store", name, label))
 						}
 						continue
 					}
@@ -320,12 +320,12 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 					}
 					if alias, ok := renamed[name]; ok {
 						rep.Notes = append(rep.Notes, fmt.Sprintf(
-							"%-12s skill  %-24s linked as %q in %s — a rename is not a deletion; the link is restored under its own name", "store", name, alias, id))
+							"%-12s skill       %-24s linked as %q in %s — a rename is not a deletion; the link is restored under its own name", "store", name, alias, id))
 						continue
 					}
 					if it.Fingerprint != "" && !l.skillUnchanged(name, it.Fingerprint) {
 						rep.Notes = append(rep.Notes, fmt.Sprintf(
-							"%-12s skill  %-24s deleted in %s but edited in the store — kept the edit", "store", name, label))
+							"%-12s skill       %-24s deleted in %s but edited in the store — kept the edit", "store", name, label))
 						continue
 					}
 					gone = append(gone, name)
@@ -383,10 +383,10 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 		case len(edits)+len(dels) == 0:
 		case storeMoved[name]:
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s mcp   %-24s changed in the store and in %s — kept the store's version", "store", name, clis(append(edits, dels...))))
+				"%-12s mcp         %-24s changed in the store and in %s — kept the store's version", "store", name, clis(append(edits, dels...))))
 		case len(edits) > 1 && slices.ContainsFunc(edits[1:], func(c mcpChange) bool { return !defEqual(c.def, edits[0].def) }):
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s mcp   %-24s edited differently in %s — kept the store's version", "store", name, clis(edits)))
+				"%-12s mcp         %-24s edited differently in %s — kept the store's version", "store", name, clis(edits)))
 		case len(edits) > 0:
 			action := "edited"
 			if _, known := defs.Servers[name]; !known {
@@ -394,10 +394,10 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 			}
 			defs.Servers[name] = edits[0].def
 			mcpDirty = true
-			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-5s %-24s %s", "store", "mcp", name, verb(action)+" ← "+clis(edits)))
+			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-11s %-24s %s", "store", "mcp", name, verb(action)+" ← "+clis(edits)))
 			if len(dels) > 0 {
 				rep.Notes = append(rep.Notes, fmt.Sprintf(
-					"%-12s mcp   %-24s deleted in %s but edited in %s — kept the edit", "store", name, clis(dels), clis(edits)))
+					"%-12s mcp         %-24s deleted in %s but edited in %s — kept the edit", "store", name, clis(dels), clis(edits)))
 			}
 		default:
 			if held := l.Holders("mcp", name, installed); len(held) > 0 {
@@ -406,7 +406,7 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 			}
 			delete(defs.Servers, name)
 			mcpDirty = true
-			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-5s %-24s %s", "store", "mcp", name, verb("removed")+" ← deleted in "+clis(dels)))
+			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-11s %-24s %s", "store", "mcp", name, verb("removed")+" ← deleted in "+clis(dels)))
 		}
 	}
 
@@ -434,12 +434,12 @@ func (l Layout) pullBack(installed []adapter.Installed, m *Manifest, lock *Lock,
 			rep.Notes = append(rep.Notes, keptNote("skill", name, skillFrom[name], held))
 			continue
 		}
-		line := fmt.Sprintf("%-12s %-5s %-24s %s", "store", "skill", name, verb("removed")+" ← deleted in "+skillFrom[name])
+		line := fmt.Sprintf("%-12s %-11s %-24s %s", "store", "skill", name, verb("removed")+" ← deleted in "+skillFrom[name])
 		if !dryRun {
 			dest, err := l.RemoveSkill(name)
 			if err != nil {
 				rep.Notes = append(rep.Notes, fmt.Sprintf(
-					"%-12s skill  %-24s deleted in %s but could not be removed from the store: %v", "store", name, skillFrom[name], err))
+					"%-12s skill       %-24s deleted in %s but could not be removed from the store: %v", "store", name, skillFrom[name], err))
 				continue
 			}
 			line += " (backup " + dest + ")"
@@ -538,6 +538,6 @@ func (l Layout) recordBaseline(lock *Lock, id string, t adapter.ConfigTargets, d
 
 // keptNote says why a deletion did not reach the store.
 func keptNote(kind, name, from string, held []string) string {
-	return fmt.Sprintf("%-12s %-7s %-24s deleted in %s but %s still holds its own copy — kept in the store; the deletion holds once that copy is removed too",
+	return fmt.Sprintf("%-12s %-11s %-24s deleted in %s but %s still holds its own copy — kept in the store; the deletion holds once that copy is removed too",
 		"store", kind, name, from, strings.Join(held, ", "))
 }

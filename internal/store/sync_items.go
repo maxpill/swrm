@@ -132,14 +132,14 @@ func (l Layout) pullBackAllItems(installed []adapter.Installed, m *Manifest, loc
 	for _, d := range dels {
 		if by := edited[d.kind+":"+d.name]; len(by) > 0 {
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s %-7s %-24s deleted in %s but edited in %s — kept the edit", "store", d.kind, d.name, d.from, strings.Join(by, ", ")))
+				"%-12s %-11s %-24s deleted in %s but edited in %s — kept the edit", "store", d.kind, d.name, d.from, strings.Join(by, ", ")))
 			continue
 		}
 		if held := l.Holders(d.kind, d.name, installed); len(held) > 0 {
 			rep.Notes = append(rep.Notes, keptNote(d.kind, d.name, d.from, held))
 			continue
 		}
-		line := fmt.Sprintf("%-12s %-7s %-24s ", "store", d.kind, d.name)
+		line := fmt.Sprintf("%-12s %-11s %-24s ", "store", d.kind, d.name)
 		if dryRun {
 			line += "would be removed ← deleted in " + d.from
 		} else {
@@ -150,7 +150,7 @@ func (l Layout) pullBackAllItems(installed []adapter.Installed, m *Manifest, loc
 			dest, err := remove(d.name)
 			if err != nil {
 				rep.Notes = append(rep.Notes, fmt.Sprintf(
-					"%-12s %-7s %-24s deleted in %s but could not be removed from the store: %v", "store", d.kind, d.name, d.from, err))
+					"%-12s %-11s %-24s deleted in %s but could not be removed from the store: %v", "store", d.kind, d.name, d.from, err))
 				continue
 			}
 			line += "removed ← deleted in " + d.from + " (backup " + dest + ")"
@@ -204,7 +204,7 @@ func (l Layout) prepareExtras(installed []adapter.Installed, m *Manifest, skills
 	taken := map[string]string{}
 	for _, it := range x.pc.Skills {
 		if first, dup := taken[it.Name]; dup {
-			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s skill  %-24s plugin %s's is shadowed by plugin %s's", "store", it.Name, it.Plugin, first))
+			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s skill       %-24s plugin %s's is shadowed by plugin %s's", "store", it.Name, it.Plugin, first))
 			continue
 		}
 		taken[it.Name] = it.Plugin
@@ -214,10 +214,10 @@ func (l Layout) prepareExtras(installed []adapter.Installed, m *Manifest, skills
 		}
 		if !opts.Reconcile {
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s skill  %-24s the store's copy shadows plugin %s's — `swrm skill remove %s` (or sync --reconcile) shares the plugin's live one", "store", it.Name, it.Plugin, it.Name))
+				"%-12s skill       %-24s the store's copy shadows plugin %s's — `swrm skill remove %s` (or sync --reconcile) shares the plugin's live one", "store", it.Name, it.Plugin, it.Name))
 			continue
 		}
-		line := fmt.Sprintf("%-12s skill  %-24s ", "store", it.Name)
+		line := fmt.Sprintf("%-12s skill       %-24s ", "store", it.Name)
 		if opts.DryRun {
 			line += "would be replaced by plugin " + it.Plugin + "'s"
 		} else {
@@ -242,12 +242,12 @@ func (l Layout) prepareExtras(installed []adapter.Installed, m *Manifest, skills
 					by = "plugin " + out[i].Plugin + "'s"
 				}
 				rep.Notes = append(rep.Notes, fmt.Sprintf(
-					"%-12s %-7s %-24s %s shadows plugin %s's", "store", kind, it.Name, by, it.Plugin))
+					"%-12s %-11s %-24s %s shadows plugin %s's", "store", kind, it.Name, by, it.Plugin))
 				continue
 			}
 			content, err := l.pluginReadContent(it, x.pluginRoot[it.Plugin])
 			if err != nil {
-				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-7s %-24s plugin %s: %v", "store", kind, it.Name, it.Plugin, err))
+				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-11s %-24s plugin %s: %v", "store", kind, it.Name, it.Plugin, err))
 				continue
 			}
 			out = append(out, srcItem{Name: it.Name, Content: content, Source: it.Path, Plugin: it.Plugin})
@@ -276,7 +276,7 @@ func (l Layout) prepareExtras(installed []adapter.Installed, m *Manifest, skills
 		}
 		if skillNames[it.Name] {
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s command %-24s is also a skill — CLIs without command files get the skill", "store", it.Name))
+				"%-12s command     %-24s is also a skill — CLIs without command files get the skill", "store", it.Name))
 			continue
 		}
 		x.commandSkills = append(x.commandSkills, it)
@@ -454,12 +454,12 @@ func (l Layout) syncTargetItems(x *extras, m *Manifest, lock *Lock, a adapter.Ad
 		sh := shared[itemsKey(p.lockKey, p.f.dir)]
 		if sh == nil {
 			// The dir resolved differently once an earlier CLI created it.
-			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-7s %s appeared during this sync — run `swrm sync` again", label, p.f.kind, p.f.dir))
+			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-11s %s appeared during this sync — run `swrm sync` again", label, p.f.kind, p.f.dir))
 			continue
 		}
 		if physicalDir(p.f.dir) == physicalDir(p.storeDir) {
 			if !sh.done {
-				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-7s %s is the store's own %s dir — left alone", label, p.f.kind, p.f.dir, p.lockKey))
+				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-11s %s is the store's own %s dir — left alone", label, p.f.kind, p.f.dir, p.lockKey))
 			}
 			sh.done = true
 			continue
@@ -467,7 +467,7 @@ func (l Layout) syncTargetItems(x *extras, m *Manifest, lock *Lock, a adapter.Ad
 		for _, it := range p.items {
 			if p.f.held(it.Name) {
 				rep.Notes = append(rep.Notes, fmt.Sprintf(
-					"%-12s %-7s %-24s not written: the CLI has a built-in agent of this name, which a file would replace", label, p.f.kind, it.Name))
+					"%-12s %-11s %-24s not written: the CLI has a built-in agent of this name, which a file would replace", label, p.f.kind, it.Name))
 			}
 		}
 		if !sh.done {
@@ -513,14 +513,14 @@ func (l Layout) syncTargetItems(x *extras, m *Manifest, lock *Lock, a adapter.Ad
 				case "unowned":
 					sh.unowned[act.Skill] = true
 					rep.Notes = append(rep.Notes, fmt.Sprintf(
-						"%-12s %-7s %-24s carries swrm's marker but swrm did not write it (%s) — left as yours", label, p.f.kind, act.Skill, act.Detail))
+						"%-12s %-11s %-24s carries swrm's marker but swrm did not write it (%s) — left as yours", label, p.f.kind, act.Skill, act.Detail))
 				case "hand-edited":
 					sh.keep = append(sh.keep, act.Skill)
 					if !rep.itemConflicts[act.Detail] {
 						rep.Notes = append(rep.Notes, handEditedNote(label, p.f.kind, act.Skill, act.Detail))
 					}
 				default:
-					line := fmt.Sprintf("%-12s %-7s %-24s %s", label, p.f.kind, act.Skill, act.Action)
+					line := fmt.Sprintf("%-12s %-11s %-24s %s", label, p.f.kind, act.Skill, act.Action)
 					if act.Detail != "" {
 						line += " — " + act.Detail
 					}
@@ -609,7 +609,7 @@ func (l Layout) syncTargetPluginHooks(x *extras, m *Manifest, a adapter.Adapter,
 	case err != nil:
 		rep.fail(fmt.Errorf("%s plugin hooks: %w", label, err))
 	case changed:
-		rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s hooks  → %s (plugin hooks)", label, t.Hooks.ConfigPath))
+		rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s hooks       → %s (plugin hooks)", label, t.Hooks.ConfigPath))
 		rep.addDiff(label, "hooks", diff)
 	}
 }

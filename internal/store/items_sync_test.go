@@ -137,6 +137,14 @@ func TestSyncCarriesCommandsAgentsAndPlugins(t *testing.T) {
 		t.Errorf("dry run reported\n%s\nreal run did\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 
+	// Kind and name each start in one column, whatever the kind.
+	const name = 25
+	for _, l := range rep.Lines {
+		if len(l) <= name || l[name-1] != ' ' || l[name] == ' ' {
+			t.Errorf("name does not start at column %d: %q", name, l)
+		}
+	}
+
 	// The Claude command is adopted and its original becomes swrm's file.
 	if got := read(t, f.l.CommandPath("mine")); got != "---\ndescription: my command\nallowed-tools: Bash\n---\nDo mine\n" {
 		t.Errorf("store command = %q", got)

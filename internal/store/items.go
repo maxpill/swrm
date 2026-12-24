@@ -94,7 +94,7 @@ func (l Layout) loadItems(dir string, names []string, rep *SyncReport) ([]srcIte
 		path := filepath.Join(dir, name+".md")
 		data, err := os.ReadFile(path)
 		if err != nil {
-			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-7s %-24s skipped: %v", "store", filepath.Base(dir), name, err))
+			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-11s %-24s skipped: %v", "store", filepath.Base(dir), name, err))
 			unreadable[name] = true
 			continue
 		}
@@ -498,12 +498,12 @@ func pullBackItems(label string, f itemFormat, base map[string]LockItem, store m
 		}
 		if alias, ok := stuck[name]; ok {
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s %-7s %-24s renamed to %q in %s — a rename is not a deletion; the store's copy is restored under its own name", "store", f.kind, name, alias, label))
+				"%-12s %-11s %-24s renamed to %q in %s — a rename is not a deletion; the store's copy is restored under its own name", "store", f.kind, name, alias, label))
 			continue
 		}
 		if HashPayload(content) != it.Source {
 			rep.Notes = append(rep.Notes, fmt.Sprintf(
-				"%-12s %-7s %-24s deleted in %s but edited in the store — kept the edit", "store", f.kind, name, label))
+				"%-12s %-11s %-24s deleted in %s but edited in the store — kept the edit", "store", f.kind, name, label))
 			continue
 		}
 		gone = append(gone, name)

@@ -136,7 +136,7 @@ func (l Layout) syncClaudeProfileSettings(installed []adapter.Installed, a adapt
 		if len(added) == 0 {
 			return nil, nil
 		}
-		line := fmt.Sprintf("%-12s settings → %s (+%s)", label, dst, strings.Join(added, ", "))
+		line := fmt.Sprintf("%-12s settings    → %s (+%s)", label, dst, strings.Join(added, ", "))
 		data, err := encodeJSONLike([]byte(before), doc)
 		if err != nil {
 			rep.Errs = append(rep.Errs, fmt.Errorf("%s settings: %w", label, err))

@@ -16,12 +16,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/maxpill/swrm/internal/adapter"
+	"github.com/maxpill/swrm/internal/config"
 )
 
 // releasesURL is a var so tests can stand in an httptest.Server.
@@ -65,8 +67,31 @@ func authorize(req *http.Request) {
 	}
 }
 
-func brewOwned(path string) bool {
-	return strings.Contains(path, "/Cellar/") || strings.Contains(path, "/Caskroom/")
+// managedBy names the package manager that owns the binary at path and how it updates swrm.
+func managedBy(path string) (manager, update string) {
+	has := func(parts ...string) bool {
+		return slices.ContainsFunc(parts, func(p string) bool { return strings.Contains(path, p) })
+	}
+	switch {
+	case has("/Cellar/", "/Caskroom/"):
+		return "Homebrew", "run `brew upgrade swrm`"
+	case config.InNodeModules(path) && has("/pnpm/", "/.pnpm/"):
+		return "pnpm", "run `pnpm add -g swrm@latest`"
+	case config.InNodeModules(path) && has("/.bun/"):
+		return "Bun", "run `bun add -g swrm@latest`"
+	case config.InNodeModules(path):
+		return "npm", "run `npm install -g swrm@latest`"
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(filepath.Dir(path)), "pyvenv.cfg")); err != nil {
+		return "", ""
+	}
+	switch {
+	case has("/uv/tools/"):
+		return "uv", "run `uv tool upgrade swrm-cli`"
+	case has("/pipx/"):
+		return "pipx", "run `pipx upgrade swrm-cli`"
+	}
+	return "Python", "upgrade swrm-cli in the Python environment it is installed in"
 }
 
 // SelfUpdate replaces the running binary with the latest GitHub release,
@@ -107,8 +132,8 @@ func SelfUpdate(ctx context.Context, currentVersion string) error {
 	if self, err = filepath.EvalSymlinks(self); err != nil {
 		return err
 	}
-	if brewOwned(self) {
-		return fmt.Errorf("%s is managed by Homebrew — run `brew upgrade swrm`", self)
+	if manager, update := managedBy(self); manager != "" {
+		return fmt.Errorf("%s is managed by %s — %s", self, manager, update)
 	}
 
 	assetName := fmt.Sprintf("swrm_%s_%s_%s.tar.gz", latest, runtime.GOOS, runtime.GOARCH)

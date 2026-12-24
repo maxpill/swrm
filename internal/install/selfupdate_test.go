@@ -170,6 +170,46 @@ func TestSelfUpdateRefusesBrewOwnedBinary(t *testing.T) {
 	}
 }
 
+func TestSelfUpdateNamesTheManagerThatOwnsTheBinary(t *testing.T) {
+	rel := fakeRelease{tag: "v0.2.0"}
+	rel.archive = tarGz(t, "swrm", []byte("new"))
+	rel.sums = sha256Hex(rel.archive) + "  " + rel.assetName("0.2.0") + "\n"
+	downloads := rel.serve(t)
+	old := executable
+	t.Cleanup(func() { executable = old })
+	for _, c := range []struct{ path, want string }{
+		{"lib/node_modules/swrm/node_modules/@maxpill/swrm-linux-x64/bin/swrm", "npm install -g swrm@latest"},
+		{"pnpm/global/5/.pnpm/swrm/node_modules/@maxpill/swrm-linux-x64/bin/swrm", "pnpm add -g swrm@latest"},
+		{".bun/install/global/node_modules/@maxpill/swrm-linux-x64/bin/swrm", "bun add -g swrm@latest"},
+		{"uv/tools/swrm-cli/bin/swrm", "uv tool upgrade swrm-cli"},
+		{"pipx/venvs/swrm-cli/bin/swrm", "pipx upgrade swrm-cli"},
+		{"project/.venv/bin/swrm", "swrm-cli in the Python environment"},
+	} {
+		path := filepath.Join(t.TempDir(), filepath.FromSlash(c.path))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(c.path, "node_modules") {
+			if err := os.WriteFile(filepath.Join(filepath.Dir(path), "..", "pyvenv.cfg"), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(path, []byte("old"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		executable = func() (string, error) { return path, nil }
+		if err := SelfUpdate(context.Background(), "v0.1.0"); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want %q", c.path, err, c.want)
+		}
+		if got, _ := os.ReadFile(path); string(got) != "old" {
+			t.Errorf("%s: a managed binary was replaced", c.path)
+		}
+	}
+	if *downloads != 0 {
+		t.Errorf("downloads = %d, want 0", *downloads)
+	}
+}
+
 // Version strings compare with or without the v prefix — a release tagged
 // v0.1.0 must not "update" a binary reporting 0.1.0.
 func TestSelfUpdateAlreadyCurrentDownloadsNothing(t *testing.T) {

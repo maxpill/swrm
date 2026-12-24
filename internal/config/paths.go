@@ -7,7 +7,9 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -127,12 +129,18 @@ func SessionCachePath() string {
 
 var executable = os.Executable
 
-// IsTempPath reports whether p lives under a temp directory or go build cache.
+// tempRoots is a var so tests can keep their fixtures there.
+var tempRoots = []string{"/tmp", "/private/tmp"}
+
+// runnerCache matches where npx, pnpm dlx, uvx and pipx run keep a one-off install, which they prune.
+var runnerCache = regexp.MustCompile(`/(_npx|pnpm/dlx(-[^/]*)?|(archive|builds|environments)-v\d+|(\.cache|Caches)/pipx|pipx/\.cache)/`)
+
+// IsTempPath reports whether p lives under a temp directory, the go build cache or a one-off runner's cache.
 func IsTempPath(p string) bool {
-	if strings.Contains(p, "go-build") {
+	if strings.Contains(p, "go-build") || runnerCache.MatchString(filepath.ToSlash(p)) {
 		return true
 	}
-	roots := []string{"/tmp", "/private/tmp", os.TempDir()}
+	roots := append(slices.Clone(tempRoots), os.TempDir())
 	if r, err := filepath.EvalSymlinks(os.TempDir()); err == nil {
 		roots = append(roots, r)
 	}
@@ -145,14 +153,31 @@ func IsTempPath(p string) bool {
 	return false
 }
 
+// InNodeModules reports a file an npm-style install may move on an update or drop with its project.
+func InNodeModules(p string) bool {
+	return strings.Contains(filepath.ToSlash(p), "/node_modules/")
+}
+
+// swrmOnPath is the first swrm on PATH that outlives this run, or "".
+func swrmOnPath() string {
+	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
+		p := filepath.Join(dir, "swrm")
+		if !filepath.IsAbs(p) || IsTempPath(p) || InNodeModules(p) {
+			continue
+		}
+		if _, err := exec.LookPath(p); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
 // InstalledSwrm is SwrmBinary for a sync nobody asked for: the swrm on PATH
 // wins, so running another build never moves every CLI's guard hook to it.
 func InstalledSwrm() string {
 	if os.Getenv("SWRM_BIN") == "" {
-		if p, err := exec.LookPath("swrm"); err == nil {
-			if abs, err := filepath.Abs(p); err == nil && !IsTempPath(abs) {
-				return abs
-			}
+		if p := swrmOnPath(); p != "" {
+			return p
 		}
 	}
 	return SwrmBinary()
@@ -160,25 +185,29 @@ func InstalledSwrm() string {
 
 // SwrmBinary resolves the stable swrm executable path that hook entries invoke.
 // The running binary wins (so a Homebrew install is never pinned to a stale
-// ~/.local/bin copy), under its PATH name when that is the same file, unless it
-// is an ephemeral go-run or temp build; then the installed copy, PATH, and
-// finally the bare name.
+// ~/.local/bin copy), under its PATH name when that is the same file or an npm
+// launcher for it, unless it is an ephemeral go-run, npx or temp build; then
+// the installed copy, PATH, and finally the bare name.
 func SwrmBinary() string {
 	if bin := os.Getenv("SWRM_BIN"); bin != "" {
 		return bin
 	}
+	onPath := swrmOnPath()
 	if exe, err := executable(); err == nil && filepath.Base(exe) == "swrm" {
 		resolved := exe
 		if r, err := filepath.EvalSymlinks(exe); err == nil {
 			resolved = r
 		}
-		if !IsTempPath(resolved) && !IsTempPath(exe) {
-			// Linux resolves os.Executable to the Cellar target, which an upgrade deletes; the brew link on PATH survives.
-			if p, err := exec.LookPath("swrm"); err == nil {
-				if abs, err := filepath.Abs(p); err == nil && sameFile(abs, exe) && !IsTempPath(abs) {
-					return abs
-				}
+		switch {
+		case IsTempPath(resolved) || IsTempPath(exe):
+		case InNodeModules(resolved):
+			if onPath != "" {
+				return onPath
 			}
+		case onPath != "" && sameFile(onPath, exe):
+			// Linux resolves os.Executable to the Cellar target, which an upgrade deletes; the brew link on PATH survives.
+			return onPath
+		default:
 			return exe
 		}
 	}
@@ -188,11 +217,8 @@ func SwrmBinary() string {
 			return candidate
 		}
 	}
-	if p, err := exec.LookPath("swrm"); err == nil {
-		if abs, err := filepath.Abs(p); err == nil {
-			return abs
-		}
-		return p
+	if onPath != "" {
+		return onPath
 	}
 	return "swrm"
 }

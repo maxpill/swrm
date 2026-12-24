@@ -290,6 +290,15 @@ func TestStatusDescribesFiltersRatherThanRawInput(t *testing.T) {
 	}
 }
 
+func TestStatusCountsOneSessionInTheSingular(t *testing.T) {
+	s := newTestSessions(t)
+	s.cache.Sessions = s.cache.Sessions[:1]
+	s.rebuild()
+	if got := ansi.Strip(s.Status()); !strings.HasPrefix(got, "1 session") || strings.Contains(got, "sessions") {
+		t.Errorf("status = %q, want one session in the singular", got)
+	}
+}
+
 // A bad date must say so rather than silently matching nothing.
 func TestBadDateFilterIsReported(t *testing.T) {
 	s := newTestSessions(t)

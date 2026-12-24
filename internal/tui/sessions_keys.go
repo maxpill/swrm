@@ -1,8 +1,6 @@
 package tui
 
 import (
-	"fmt"
-
 	"github.com/charmbracelet/bubbles/key"
 )
 
@@ -68,13 +66,12 @@ func (s *sessionsScreen) Status() string {
 		return s.t.Dim.Render(s.note)
 	}
 	if s.scanning > 0 {
-		return s.spin.View() + s.t.Dim.Render(fmt.Sprintf(" scanning · %d sessions", s.countSessions()))
+		return s.spin.View() + s.t.Dim.Render(" scanning · "+plural(s.countSessions(), "session"))
 	}
 	if s.accountPicker != nil {
 		return s.t.Dim.Render("what each CLI starts as")
 	}
-	n := s.countSessions()
-	note := fmt.Sprintf("%d sessions", n)
+	note := plural(s.countSessions(), "session")
 	if s.queryErr != nil {
 		return s.t.Err.Render(s.queryErr.Error())
 	}

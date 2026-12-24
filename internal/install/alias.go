@@ -223,7 +223,7 @@ func aliasTarget() string {
 			self = resolved
 		}
 	}
-	isTemp := config.IsTempPath(self)
+	isTemp := config.IsTempPath(self) || config.InNodeModules(self)
 
 	if p, err := exec.LookPath("swrm"); err == nil {
 		if resolved, err := filepath.EvalSymlinks(p); err == nil && (resolved == self || isTemp) {

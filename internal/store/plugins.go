@@ -147,7 +147,7 @@ func (l Layout) syncPluginLinks(plugins []adapter.Plugin, dryRun bool) ([]string
 			}
 		}
 		if !keep {
-			lines = append(lines, fmt.Sprintf("%-12s plugin %-24s unlinked", "store", e.Name()))
+			lines = append(lines, fmt.Sprintf("%-12s plugin      %-24s unlinked", "store", e.Name()))
 		}
 	}
 	names := make([]string, 0, len(want))
@@ -167,7 +167,7 @@ func (l Layout) syncPluginLinks(plugins []adapter.Plugin, dryRun bool) ([]string
 				continue
 			}
 		}
-		lines = append(lines, fmt.Sprintf("%-12s plugin %-24s linked → %s", "store", name, want[name]))
+		lines = append(lines, fmt.Sprintf("%-12s plugin      %-24s linked → %s", "store", name, want[name]))
 	}
 	return lines, errors.Join(errs...)
 }
@@ -304,7 +304,7 @@ func (l Layout) readPluginMCP(pc *PluginContents, p adapter.Plugin, link string,
 			default:
 				if first, dup := pc.MCP[name]; dup {
 					if first.Plugin != p.Name {
-						pc.Notes = append(pc.Notes, fmt.Sprintf("%-12s mcp    %-24s plugin %s's is shadowed by plugin %s's", "store", name, p.Name, first.Plugin))
+						pc.Notes = append(pc.Notes, fmt.Sprintf("%-12s mcp         %-24s plugin %s's is shadowed by plugin %s's", "store", name, p.Name, first.Plugin))
 					}
 				} else {
 					pc.MCP[name] = pluginMCP{Plugin: p.Name, Def: def}

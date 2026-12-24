@@ -176,7 +176,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 		a := in.Adapter
 		for _, it := range l.Discover(targetLabel(a), a.ConfigTargets()) {
 			if it.Skip != "" {
-				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-5s %-24s not shared: %s", it.CLI, it.Kind, it.Name, it.Skip))
+				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s %-11s %-24s not shared: %s", it.CLI, it.Kind, it.Name, it.Skip))
 				continue
 			}
 			if hold[it.Kind+"s"] || (it.Kind == "mcp" && hold["mcp"]) {
@@ -187,7 +187,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 				found[i].alsoIn = append(found[i].alsoIn, it.CLI)
 				if it.Kind == "mcp" && !sameDef(found[i].def, it.def) {
 					rep.Notes = append(rep.Notes, fmt.Sprintf(
-						"%-12s mcp   %s differs in %s — kept %s's", "store", it.Name, it.CLI, found[i].CLI))
+						"%-12s mcp         %s differs in %s — kept %s's", "store", it.Name, it.CLI, found[i].CLI))
 				}
 				continue
 			}
@@ -203,13 +203,13 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 			}
 			rep.Adopted = adopted
 			for _, it := range adopted {
-				rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-5s %-24s adopted from %s",
+				rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-11s %-24s adopted from %s",
 					"store", it.Kind, it.Name, it.CLI))
 				rep.Notes = appendDroppedNote(rep.Notes, it)
 			}
 		} else {
 			for _, it := range found {
-				rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-5s %-24s would adopt from %s",
+				rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s %-11s %-24s would adopt from %s",
 					"store", it.Kind, it.Name, it.CLI))
 				rep.Notes = appendDroppedNote(rep.Notes, it)
 			}
@@ -230,7 +230,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 	}
 	for _, name := range slices.Sorted(maps.Keys(frozenSkills)) {
 		rep.Notes = append(rep.Notes, fmt.Sprintf(
-			"%-12s skill  %-24s cannot be read in the store: %v — its links are left as they are", "store", name, frozenSkills[name]))
+			"%-12s skill       %-24s cannot be read in the store: %v — its links are left as they are", "store", name, frozenSkills[name]))
 	}
 	if opts.DryRun && (opts.Adopt || !opts.OneWay) {
 		// The real run adopts before loading; the dry run must push the same.
@@ -286,7 +286,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 	x, skills := l.prepareExtras(installed, m, skills, commands, agents, badCommands, hold, lock, opts, &rep)
 	for _, name := range slices.Sorted(maps.Keys(x.pc.MCP)) {
 		if _, inStore := defs.Servers[name]; inStore {
-			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s mcp    %-24s the store's shadows plugin %s's", "store", name, x.pc.MCP[name].Plugin))
+			rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s mcp         %-24s the store's shadows plugin %s's", "store", name, x.pc.MCP[name].Plugin))
 		}
 	}
 	x.frozen = map[string]map[string]bool{"commands": badCommands, "agents": badAgents}
@@ -329,7 +329,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 			rep.Errs = append(rep.Errs, fmt.Errorf("rules from %s: %w", primary, err))
 			canonicalRules, _ = l.CanonicalRules()
 		} else if changed {
-			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s rules  ← %s", "store", primaryRules))
+			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s rules       ← %s", "store", primaryRules))
 			rep.addDiff("store", "rules", diff)
 		}
 	}
@@ -365,7 +365,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 				unique := slices.Clone(skillSharers[dir])
 				slices.Sort(unique)
 				unique = slices.Compact(unique)
-				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s skill  %-24s is built into %s — not linked there", "store", name, strings.Join(unique, ", ")))
+				rep.Notes = append(rep.Notes, fmt.Sprintf("%-12s skill       %-24s is built into %s — not linked there", "store", name, strings.Join(unique, ", ")))
 			}
 		}
 	}
@@ -421,7 +421,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 			case "skipped-foreign":
 				foreign++
 			default:
-				line := fmt.Sprintf("%-12s skill  %-24s %s", label, act.Skill, act.Action)
+				line := fmt.Sprintf("%-12s skill       %-24s %s", label, act.Skill, act.Action)
 				if act.Detail != "" {
 					line += " — " + act.Detail
 				}
@@ -458,7 +458,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 					rep.Notes = append(rep.Notes, note)
 				}
 				if changed {
-					rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s rules  → %s", label, t.RulesFile))
+					rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s rules       → %s", label, t.RulesFile))
 					rep.addDiff(label, "rules", diff)
 				}
 				if !opts.DryRun {
@@ -470,7 +470,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 		if !mcpHeld {
 			for _, name := range l.HandEditedMCP(t.MCP) {
 				rep.Notes = append(rep.Notes, fmt.Sprintf(
-					"%-12s mcp   %-24s has settings swrm can't model; left as yours", label, name))
+					"%-12s mcp         %-24s has settings swrm can't model; left as yours", label, name))
 			}
 			moved := "moved"
 			if opts.DryRun {
@@ -487,17 +487,17 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 			} else {
 				for _, table := range stray {
 					rep.Notes = append(rep.Notes, fmt.Sprintf(
-						"%-12s mcp   %s sat inside swrm's managed block in %s — %s after it, unchanged", label, table, t.MCP.Path, moved))
+						"%-12s mcp         %s sat inside swrm's managed block in %s — %s after it, unchanged", label, table, t.MCP.Path, moved))
 				}
 				if len(orphans) > 0 {
 					rep.Notes = append(rep.Notes, fmt.Sprintf(
-						"%-12s mcp   %s in %s goes with its server, which is off or gone — Codex does not start on a sub-table alone (backup in %s)", label, strings.Join(orphans, ", "), t.MCP.Path, l.BackupsDir()))
+						"%-12s mcp         %s in %s goes with its server, which is off or gone — Codex does not start on a sub-table alone (backup in %s)", label, strings.Join(orphans, ", "), t.MCP.Path, l.BackupsDir()))
 				}
 				if lostMarker != "" {
 					rep.Notes = append(rep.Notes, lostMarker)
 				}
 				if changed {
-					rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s mcp    → %s", label, t.MCP.Path))
+					rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s mcp         → %s", label, t.MCP.Path))
 					rep.addDiff(label, "mcp", diff)
 				}
 				if !opts.DryRun {
@@ -514,7 +514,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 			} else {
 				rep.Notes = append(rep.Notes, r.Notes...)
 				if r.Changed {
-					rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s hooks  → %s (permission.bash)", label, t.Hooks.ConfigPath))
+					rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s hooks       → %s (permission.bash)", label, t.Hooks.ConfigPath))
 					rep.addDiff(label, "hooks", r.Diff)
 				}
 				if !opts.DryRun {
@@ -523,12 +523,12 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 				}
 			}
 		} else if payload, changed, diff, err := l.SyncHooks(id, t, opts.SwrmBinary, opts.DryRun); errors.Is(err, ErrHookBinaryNotAbsolute) {
-			rep.Notes = append(rep.Notes, fmt.Sprintf("%s hooks not written: swrm binary %q is not an absolute path (set SWRM_BIN)", label, opts.SwrmBinary))
+			rep.Notes = append(rep.Notes, fmt.Sprintf("%s hooks not written: swrm binary %q is not an installed one — install swrm first, or set SWRM_BIN to its full path", label, opts.SwrmBinary))
 		} else if err != nil {
 			rep.fail(fmt.Errorf("%s hooks: %w", label, err))
 		} else {
 			if changed {
-				rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s hooks  → %s", label, t.Hooks.ConfigPath))
+				rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s hooks       → %s", label, t.Hooks.ConfigPath))
 				rep.addDiff(label, "hooks", diff)
 			}
 			if !opts.DryRun {
@@ -555,7 +555,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 				rep.Notes = append(rep.Notes, fmt.Sprintf("%s memory %s not linked: %s", label, act.Target, act.Detail))
 			case "kept":
 			default:
-				line := fmt.Sprintf("%-12s memory %-24s %s", label, name, act.Action)
+				line := fmt.Sprintf("%-12s memory      %-24s %s", label, name, act.Action)
 				if act.Detail != "" {
 					line += " — " + act.Detail
 				}
@@ -577,7 +577,7 @@ func (l Layout) Sync(ctx context.Context, opts SyncOptions) (SyncReport, error) 
 		rep.fail(fmt.Errorf("memory index reconcile: %w", err))
 	} else {
 		for _, f := range added {
-			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s memory %-24s indexed in MEMORY.md", "store", f))
+			rep.Lines = append(rep.Lines, fmt.Sprintf("%-12s memory      %-24s indexed in MEMORY.md", "store", f))
 		}
 		if len(dead) > 0 {
 			rep.Notes = append(rep.Notes, fmt.Sprintf("MEMORY.md links %d missing topic(s) (%s) — `swrm memory fix` removes every line with no live link", len(dead), strings.Join(dead, ", ")))
@@ -634,7 +634,7 @@ func (l Layout) lostMarkerNote(lock *Lock, label string, spec adapter.MCPConfigS
 	if len(lock.mcpBaseline(spec.Path)) == 0 {
 		from = "; no sync recorded its servers, so they count as yours"
 	}
-	return fmt.Sprintf("%-12s mcp   swrm's block in %s had lost a marker (`codex mcp add|remove` deletes it) — %s%s", label, spec.Path, rebuilt, from)
+	return fmt.Sprintf("%-12s mcp         swrm's block in %s had lost a marker (`codex mcp add|remove` deletes it) — %s%s", label, spec.Path, rebuilt, from)
 }
 
 // guardHandEditedRules backs a CLI's rules file up before the sync overwrites
@@ -732,6 +732,6 @@ func appendDroppedNote(notes []string, it Adoptable) []string {
 	if len(it.dropped) == 0 {
 		return notes
 	}
-	return append(notes, fmt.Sprintf("%-12s %-5s %-24s shared from %s without %s — the other CLIs get it without those settings",
+	return append(notes, fmt.Sprintf("%-12s %-11s %-24s shared from %s without %s — the other CLIs get it without those settings",
 		"store", it.Kind, it.Name, it.CLI, strings.Join(it.dropped, ", ")))
 }

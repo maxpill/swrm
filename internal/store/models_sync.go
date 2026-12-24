@@ -67,13 +67,13 @@ func (l Layout) pullModels(installed []adapter.Installed, lock *Lock, hold held,
 			continue
 		}
 		if other := sharedWith(paths, t.spec.Path); other != "" {
-			notes = append(notes, fmt.Sprintf("%-12s model  uses %s's file %s, so it follows that one", t.label, other, t.spec.Path))
+			notes = append(notes, fmt.Sprintf("%-12s model       uses %s's file %s, so it follows that one", t.label, other, t.spec.Path))
 			continue
 		}
 		paths[t.label] = t.spec.Path
 		f, err := readModelFile(t.spec)
 		if errors.Is(err, ErrModelShape) {
-			notes = append(notes, fmt.Sprintf("%-12s model  %v", t.label, err))
+			notes = append(notes, fmt.Sprintf("%-12s model       %v", t.label, err))
 			continue
 		} else if err != nil {
 			rep.Errs = append(rep.Errs, fmt.Errorf("%s model: %w", t.label, err))
@@ -81,7 +81,7 @@ func (l Layout) pullModels(installed []adapter.Installed, lock *Lock, hold held,
 		}
 		var renamed string
 		if t.base, renamed = s.baseline(t, labels); renamed != "" {
-			lines = append(lines, fmt.Sprintf("%-12s model  %s ← %s (renamed)", "store", t.label, renamed))
+			lines = append(lines, fmt.Sprintf("%-12s model       %s ← %s (renamed)", "store", t.label, renamed))
 		}
 		t.file = f.def
 		cli, inStore := f.def, s.models[t.label]
@@ -93,14 +93,14 @@ func (l Layout) pullModels(installed []adapter.Installed, lock *Lock, hold held,
 		next.Model, t.want.Model, clash[0] = mergeField(cli.Model, inStore.Model, t.base.Model, opts.OneWay)
 		next.Effort, t.want.Effort, clash[1] = mergeField(cli.Effort, inStore.Effort, t.base.Effort, opts.OneWay)
 		if clash[0] || clash[1] {
-			notes = append(notes, fmt.Sprintf("%-12s model  changed both in the store (%s) and in the CLI (%s) — the store's is kept", t.label, inStore, cli))
+			notes = append(notes, fmt.Sprintf("%-12s model       changed both in the store (%s) and in the CLI (%s) — the store's is kept", t.label, inStore, cli))
 		}
 		if next != inStore {
-			lines = append(lines, fmt.Sprintf("%-12s model  %s ← %s (%s)", "store", t.label, t.spec.Path, next))
+			lines = append(lines, fmt.Sprintf("%-12s model       %s ← %s (%s)", "store", t.label, t.spec.Path, next))
 		}
 		s.models.set(t.label, next)
 		if over := overriddenEffort(t.spec, f.doc, t.want); over != "" {
-			notes = append(notes, fmt.Sprintf("%-12s model  %s in %s sets %s, which beats effort %s", t.label, t.spec.PerModelKey, t.spec.Path, over, t.want.Effort))
+			notes = append(notes, fmt.Sprintf("%-12s model       %s in %s sets %s, which beats effort %s", t.label, t.spec.PerModelKey, t.spec.Path, over, t.want.Effort))
 		}
 		s.at[t.label] = t
 	}
@@ -204,7 +204,7 @@ func (s *modelSync) push(a adapter.Adapter) {
 		delete(s.at, t.label)
 		return
 	}
-	s.rep.Lines = append(s.rep.Lines, fmt.Sprintf("%-12s model  → %s (%s)", t.label, t.spec.Path, t.want))
+	s.rep.Lines = append(s.rep.Lines, fmt.Sprintf("%-12s model       → %s (%s)", t.label, t.spec.Path, t.want))
 	t.file, t.base = t.want, s.models[t.label]
 	s.record(t)
 }
@@ -252,7 +252,7 @@ func (s *modelSync) inherited(a adapter.Adapter, added map[string]any) {
 		s.models = stored
 		return
 	}
-	s.rep.Lines = append(s.rep.Lines, fmt.Sprintf("%-12s model  %s ← %s (%s)", "store", t.label, t.spec.Path, next))
+	s.rep.Lines = append(s.rep.Lines, fmt.Sprintf("%-12s model       %s ← %s (%s)", "store", t.label, t.spec.Path, next))
 	t.file, t.want, t.base = next, next, next
 	s.record(t)
 }

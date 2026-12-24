@@ -160,6 +160,34 @@ func TestFileTracesEachLine(t *testing.T) {
 	}
 }
 
+func TestFileFollowsASymlinkedFolder(t *testing.T) {
+	r := newRepo(t)
+	t0 := time.Now().Add(-time.Hour).Truncate(time.Second)
+	p := r.write("pkg/a.go", "by full path", "by short path", "in a removed worktree")
+	r.git(t0.Add(time.Minute), "add", ".")
+	r.git(t0.Add(time.Minute), "commit", "-qm", "first")
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(r.root, link); err != nil {
+		t.Fatal(err)
+	}
+	register(t, fake{msgs: map[string][]adapter.Message{
+		"full":  {you(t0, "a"), wrote(t0, filepath.Join(link, "pkg/a.go"), "by full path")},
+		"short": {you(t0, "b"), wrote(t0, "a.go", "by short path")},
+		"gone":  {you(t0, "c"), wrote(t0, filepath.Join(link, ".claude/worktrees/x/pkg/a.go"), "in a removed worktree")},
+	}})
+	ss := r.sessionsIn("full", "short", "gone")
+	for i := range ss {
+		ss[i].Cwd = filepath.Join(link, "pkg")
+	}
+	got, err := File(t.Context(), p, 0, 0, ss)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := show(got); s != "1-1 full exact a|2-2 short exact b|3-3 gone exact c|" {
+		t.Errorf("got %s", s)
+	}
+}
+
 func TestUncommittedShellAndSubagentLines(t *testing.T) {
 	r := newRepo(t)
 	t0 := time.Now().Add(-time.Hour)
