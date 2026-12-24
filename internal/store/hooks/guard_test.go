@@ -905,7 +905,7 @@ func TestLongCommandIsAnalysedOncePerPolicy(t *testing.T) {
 	if v := p.Evaluate("claude", cmd); v.Decision != Allow {
 		t.Fatalf("got %+v", v)
 	}
-	if d := time.Since(start); d > 3*time.Second {
+	if d := time.Since(start); d > 3*raceSlowdown*time.Second {
 		t.Fatalf("Evaluate took %s", d)
 	}
 }
