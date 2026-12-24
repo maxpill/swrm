@@ -1,0 +1,12 @@
+  continue "Fix the pricing table" · claude
+
+  claude                           │ mode    native session (codex 0.163.0 ✓)          
+    claude (this CLI) · fork       │ keeps   18/124 turns verbatim                     
+    minimax                        │         106 earlier: your requests listed         
+    broken — $KEY is not set       │         7 files · 4 tool outputs                  
+  codex                            │ size    ~21k tokens                               
+❯   codex                          │ last    “now make CI green”                       
+  antigravity                      │                                                   
+    antigravity — not installed    │ note    — waits for you (i to add a first message)
+
+  enter launch · i note · s summarize · p preview · / filter · esc cancel

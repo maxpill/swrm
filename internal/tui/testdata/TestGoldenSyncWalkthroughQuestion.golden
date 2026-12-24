@@ -1,0 +1,18 @@
+sync walkthrough & reconcile
+Keep rules, MCP servers, skills, and policies aligned across all CLIs.
+
+● Decision 1 of 1
+
+MCP SERVER DISCOVERED: tavily
+Found in: claude
+
+Would you like swrm to adopt "tavily" into central store management
+and automatically make it available across all your installed CLIs?
+
+❯ [y] Yes, adopt and share across all CLIs (Recommended)                        
+    Copies to swrm store and configures in every installed tool.
+  [n] No, keep private to claude only
+  [a] Adopt all remaining items
+  [x] Skip all remaining items
+
+↑/↓ select · enter confirm · y/n quick answer · a all · x skip · esc cancel

@@ -1,0 +1,15 @@
+  clis 0   skills 0   mcp 0   hooks 0   memory 0   commands 0   agents 0   plugins 0
+
+  guard rule
+
+  ❯ id            no-rm-rf 
+    decision      deny / ask / allow
+    patterns      rm -rf *
+    match         glob / regex
+    message       —
+    targets       —
+    test command  rm -rf /tmp/x
+
+  would deny · no-rm-rf (rm -rf *)
+
+  ↑/↓ field · enter next/submit · ctrl+s submit · esc cancel

@@ -1,0 +1,43 @@
+name: Bug report
+description: Something swrm does wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove names, paths, keys and conversation text that you do not want to publish.
+        For a security problem, use **Security → Report a vulnerability** instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The command or the keys you pressed, and what swrm printed.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: swrm version
+      description: "`swrm version`"
+    validations:
+      required: true
+  - type: input
+    id: cli
+    attributes:
+      label: Which CLI, and its version
+      placeholder: Codex 0.180.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and terminal
+      placeholder: macOS 15, Ghostty
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `swrm doctor`
+      description: Optional. It names your profiles and folders, so read it first.
+      render: text

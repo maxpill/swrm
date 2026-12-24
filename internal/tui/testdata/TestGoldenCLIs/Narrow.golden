@@ -1,0 +1,20 @@
+  clis   skills   mcp   hooks   memory   commands   agents   plugins
+
+  claude  2.1.347
+  ★  standard    ana@home.example                    max 5x   week 12%
+❯  ⌂ work        ana@acme.example                    team     week 64%          
+     spare !     signed out                                   
+     qwen        provider · token-plan.qwen.example           $QWEN_KEY set
+     glm !       provider · api.z.example                     key missing
+  codex  0.179.0
+     standard !  ana@home.example                    prolite  week 92%
+  ★  second !    ana@home.example                    prolite  
+
+    claude@work  ⌂ this folder
+    the day job
+    
+    limits    session  ━━━━────────────────  16%  resets 14:00
+              week     ━━━━━━━━━━━━━───────  64%  resets Sat 11:00
+    model     opus, effort xhigh
+    home      ~/.config/swrm/accounts/claude/work
+    … 3 more lines

@@ -1,0 +1,8 @@
+{
+  "id": "msg_asst1",
+  "sessionID": "ses_test123",
+  "role": "assistant",
+  "providerID": "openai",
+  "modelID": "gpt-4o",
+  "time": {"created": 1769699615100}
+}

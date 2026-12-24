@@ -1,0 +1,17 @@
+sync walkthrough & reconcile
+Keep rules, MCP servers, skills, and policies aligned across all CLIs.
+
+SYNCHRONIZATION PLAN
+
+● Straightforward Actions (Safe & Automatic)
+  ✓ Rules distribution to 4 CLIs
+  ✓ Skills management: 5 skills linked
+
+● Changes
+  codex · mcp
+    +[mcp_servers.tavily]
+    +command = "npx"
+
+
+────────────────────────────────────────────────────────────────────────────────
+[enter] or [s] Apply   [r] Rescan · [esc] Sessions

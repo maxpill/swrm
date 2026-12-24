@@ -1,0 +1,18 @@
+  continue "Fix the pricing table" · claude
+
+    broken — $KEY is not set
+  codex
+❯   codex                                                                       
+  antigravity
+    antigravity — not installed
+
+  mode    native session (codex 0.163.0 ✓)          
+  keeps   18/124 turns verbatim                     
+          106 earlier: your requests listed         
+          7 files · 4 tool outputs                  
+  size    ~21k tokens                               
+  last    “now make CI green”                       
+                                                    
+  note    — waits for you (i to add a first message)
+
+  enter launch · i note · s summarize · p preview · / filter · esc cancel

@@ -1,0 +1,11 @@
+  clis 0   skills 0   mcp 0   hooks 0   memory 0   commands 0   agents 0   plugins 0
+
+  new MCP server
+
+    name       tavily
+    command    npx
+  ❯ args       -y tavily-mcp
+    url        —
+    env names  —
+
+  ↑/↓ field · enter next/submit · ctrl+s submit · esc cancel

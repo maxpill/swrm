@@ -1,0 +1,44 @@
+swrm  parser   claude · ~/proj
+
+  Dec 18 requirement 01 requirement 02 … │    Fri Dec 18
+  14:32  commit it                       │
+                                         │▎ ❯ requirement 01                                                                                    14:02 · 7m · +2 −1
+                                         │▎ │ requirement 02
+                                         │▎ │ requirement 03
+                                         │▎ │ requirement 04
+                                         │▎ │ requirement 05
+                                         │▎ │ requirement 06
+                                         │▎ │ requirement 07
+                                         │▎ │ requirement 08
+                                         │▎ │ … 12 more lines · space
+                                         │
+                                         │  ● Reading the code first.
+                                         │
+                                         │    run     go test ./pkg1
+                                         │    run     go test ./pkg2
+                                         │    run     go test ./pkg3
+                                         │    run     go test ./pkg4
+                                         │    read    internal/giraffe.go
+                                         │    run     go test ./pkg6
+                                         │    edit    lexer.go                                                                                               +1 −1
+                                         │              func Lex() {
+                                         │            -     for i := 0; i < len(s); i++ {
+                                         │            +     for _, r := range s {
+                                         │    edit    lexer.go                                                                                                  +1
+                                         │            + // Lex reads runes.
+                                         │    run     Run the parser tests                                                                                       ✗
+                                         │            $ go test ./pkg9
+                                         │            ok pkg9
+                                         │
+                                         │  ● Halfway: the parser is fixed.
+                                         │
+                                         │  ● Done. All tests pass.
+                                         │
+                                         │  ❯ commit it                                                                                                 14:32 · 1m
+                                         │
+                                         │  ● Committed.
+                                         │
+                                         │    run     git commit
+                                         │
+                                         │
+                                         │

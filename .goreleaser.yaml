@@ -1,0 +1,65 @@
+version: 2
+
+project_name: swrm
+
+before:
+  hooks:
+    - scripts/third-party-licenses.sh
+
+builds:
+  - main: ./cmd/swrm
+    binary: swrm
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  # install.sh and `swrm self-update` both construct this exact name.
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+      - licenses/*
+
+checksum:
+  name_template: SHA256SUMS
+
+changelog:
+  sort: asc
+
+# An -rc tag is published as a prerelease, never marked latest (self-update
+# and install.sh follow releases/latest).
+release:
+  prerelease: auto
+
+# GoReleaser v2.10+ recommends Homebrew Casks for distributing prebuilt
+# binaries. On every non-prerelease tag, publish/update Casks/swrm.rb in
+# maxpill/homebrew-tap. A separate token is required because GitHub's default
+# Actions token cannot write to another repository.
+homebrew_casks:
+  - name: swrm
+    binaries:
+      - swrm
+    homepage: "https://github.com/maxpill/swrm"
+    description: "One terminal app for all your coding agents"
+    caveats: "Run `swrm wizard` after installation."
+    # The binaries are unsigned; without this Gatekeeper refuses to run them.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/swrm"]
+          end
+    # Without the tap token there is nothing to push with; skip instead of
+    # failing the release after its assets are already published.
+    skip_upload: '{{ if eq (envOrDefault "HOMEBREW_TAP_GITHUB_TOKEN" "") "" }}true{{ else }}auto{{ end }}'
+    repository:
+      owner: maxpill
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"

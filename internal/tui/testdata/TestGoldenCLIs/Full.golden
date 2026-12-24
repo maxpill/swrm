@@ -1,0 +1,20 @@
+  clis 3   skills 0   mcp 0   hooks 0   memory 0   commands 0   agents 0   plugins 0
+
+  claude  2.1.347                                                                     │ codex@second  ★ default                                                                   
+  ★  standard    ana@home.example                    max 5x   week 12%                │ ! same account as @standard: one plan limit between them                                  
+   ⌂ work        ana@acme.example                    team     week 64%                │                                                                                           
+     spare !     signed out                                                           │ account   ana@home.example                                                                
+     qwen        provider · token-plan.qwen.example           $QWEN_KEY set           │ plan      prolite                                                                         
+     glm !       provider · api.z.example                     key missing             │ model     gpt-6.3-astra                                                                   
+  codex  0.179.0                                                                      │ home      ~/.config/swrm/accounts/codex/second                                            
+     standard !  ana@home.example                    prolite  week 92%                │                                                                                           
+❯ ★  second !    ana@home.example                    prolite                          │ codex     0.179.0                                                                         
+  opencode  2.5.1                                                                     │           /opt/homebrew/bin/codex                                                         
+  ★  standard    unknown                                                              │                                                                                           
+  cursor  not installed                                                               │                                                                                           
+                                                                                      │                                                                                           
+                                                                                      │                                                                                           
+                                                                                      │                                                                                           
+                                                                                      │                                                                                           
+                                                                                      │                                                                                           
+                                                                                      │                                                                                           

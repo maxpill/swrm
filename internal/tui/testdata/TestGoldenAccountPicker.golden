@@ -1,0 +1,13 @@
+  start as
+
+  claude  2.1.347
+❯ ★  standard    ana@home.example                    max 5x   week 12%          
+   ⌂ work        ana@acme.example                    team     week 64%
+     spare !     signed out                                   
+     qwen        provider · token-plan.qwen.example           $QWEN_KEY set
+     glm !       provider · api.z.example                     key missing
+  codex  0.179.0
+     standard !  ana@home.example                    prolite  week 92%
+  ★  second !    ana@home.example                    prolite  
+  opencode  2.5.1
+  ★  standard    unknown                                      

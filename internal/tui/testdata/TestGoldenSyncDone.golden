@@ -1,0 +1,14 @@
+sync walkthrough & reconcile
+Keep rules, MCP servers, skills, and policies aligned across all CLIs.
+
+✓ Synchronization completed successfully!
+
+Adopted Items:
+  ✓ mcp: tavily (adopted from claude)
+
+Updated Vendor Configurations:
+  ✓ claude rules -> CLAUDE.md
+  ✓ codex rules -> AGENTS.md
+
+────────────────────────────────────────────────────────────────────────────────
+[esc] Return to sessions   [r] Rescan

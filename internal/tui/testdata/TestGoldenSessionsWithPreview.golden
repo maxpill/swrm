@@ -1,0 +1,20 @@
+  + new chat    claude                                                                │ Debug syntax highlighting                                                                 
+  Pinned                                                                     $1849.13 │ claude · ~/gadget                                                                         
+❯ ★ 2d    claude   gadget     Debug syntax highlighting                      $1849.13 │ 2d · 10 tools · $1849.13                                                                  
+  Today · 3                                                                    $12.34 │ edited lexer.go                                                                           
+    2m    claude   swrm       Fix the pricing table                       42   $12.34 │ ──────────────────────────────────────────────────────────────────────────────────────────
+    14m   codex    swrm       Refactor the adapter layer                              │   edit    /Users/test/proj/lexer.go                                                   +1  
+    3h    opencode other      Add tests for sync #infra                    7          │           + // Lex reads runes.                                                           
+  Wed Aug 19                                                                          │   run     Run the parser tests                                                         ✗  
+    12:00 agy                 (untitled)                                              │           $ go test ./pkg9                                                                
+                                                                                      │           ok pkg9                                                                         
+                                                                                      │                                                                                           
+                                                                                      │ ● Halfway: the parser is fixed.                                                           
+                                                                                      │                                                                                           
+                                                                                      │ ● Done. All tests pass.                                                                   
+                                                                                      │                                                                                           
+                                                                                      │ ❯ commit it                                                                   14:32 · 1m ┃
+                                                                                      │                                                                                          ┃
+                                                                                      │ ● Committed.                                                                             ┃
+                                                                                      │                                                                                          ┃
+                                                                                      │   run     git commit                                                                     ┃

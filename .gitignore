@@ -1,0 +1,8 @@
+/swrm
+/dist/
+/licenses/
+*.test
+coverage.out
+.DS_Store
+/fakecli
+.claude/

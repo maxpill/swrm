@@ -1,0 +1,22 @@
+swrm  unicode parser bug   claude · ⎇ main · ~/proj · 5d
+
+  Aug 1  why does the parser … │    Sat Aug 1
+  09:30  fix it then           │
+                               │▎ ❯ why does the parser drop unicode?                                            09:30
+                               │
+                               │  ● Because it slices **bytes**, not runes.
+                               │
+                               │  ❯ fix it then                                                                  09:30
+                               │
+                               │  ● Done — see `textutil.go`.
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │
+                               │

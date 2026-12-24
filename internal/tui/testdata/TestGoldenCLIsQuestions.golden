@@ -1,0 +1,53 @@
+  claude  2.1.347                                         │ claude@standard  ★ default                                  
+❯ ★  standard    ana@home.example           week 12%      │                                                             
+   ⌂ work        ana@acme.example           week 64%      │ account   ana@home.example                                  
+     spare !     signed out                               │ plan      max 5x                                            
+     qwen        provider · token-plan.qw…  $QWEN_KEY set │ limits    session  ━─────────────────   3%  resets 14:00    
+     glm !       provider · api.z.example   key missing   │           week     ━━━───────────────  12%  resets Sat 11:00
+  codex  0.179.0                                          │ model     sonnet, effort high                               
+     standard !  ana@home.example           week 92%      │ home      ~/.claude                                         
+  ★  second !    ana@home.example                         │                                                             
+  opencode  2.5.1                                         │ claude    2.1.347                                           
+  ★  standard    unknown                                  │           ~/.local/bin/claude                               
+  cursor  not installed                                   │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+
+  new claude profile
+    a  account   a second login of yours, in a home of its own
+    p  provider  another API behind claude, set by its env
+
+────
+
+  claude  2.1.347                                         │ claude@standard  ★ default                                  
+❯ ★  standard    ana@home.example           week 12%      │                                                             
+   ⌂ work        ana@acme.example           week 64%      │ account   ana@home.example                                  
+     spare !     signed out                               │ plan      max 5x                                            
+     qwen        provider · token-plan.qw…  $QWEN_KEY set │ limits    session  ━─────────────────   3%  resets 14:00    
+     glm !       provider · api.z.example   key missing   │           week     ━━━───────────────  12%  resets Sat 11:00
+  codex  0.179.0                                          │ model     sonnet, effort high                               
+     standard !  ana@home.example           week 92%      │ home      ~/.claude                                         
+  ★  second !    ana@home.example                         │                                                             
+  opencode  2.5.1                                         │ claude    2.1.347                                           
+  ★  standard    unknown                                  │           ~/.local/bin/claude                               
+  cursor  not installed                                   │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+
+  update codex with its vendor's own command?
+    brew upgrade --cask codex
+    docs: https://example.com/codex
+    y yes · n no
+
+────
+
+  edit claude@work
+
+  ❯ description  the day job                                                                                            
+    env          —
+    home         /Users/test/.config/swrm/accounts/claude/work
+
+  ↑/↓ field · enter next/submit · ctrl+s submit · esc cancel

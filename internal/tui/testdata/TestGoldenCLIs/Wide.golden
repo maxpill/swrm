@@ -1,0 +1,20 @@
+  clis 3   skills 0   mcp 0   hooks 0   memory 0   commands 0   agents 0   plugins 0
+
+  claude  2.1.347                                         │ claude@work  ⌂ this folder                                  
+  ★  standard    ana@home.example           week 12%      │ the day job                                                 
+❯  ⌂ work        ana@acme.example           week 64%      │                                                             
+     spare !     signed out                               │ account   ana@acme.example                                  
+     qwen        provider · token-plan.qw…  $QWEN_KEY set │ org       Acme                                              
+     glm !       provider · api.z.example   key missing   │ plan      team                                              
+  codex  0.179.0                                          │ limits    session  ━━━───────────────  16%  resets 14:00    
+     standard !  ana@home.example           week 92%      │           week     ━━━━━━━━━━━━──────  64%  resets Sat 11:00
+  ★  second !    ana@home.example                         │ model     opus, effort xhigh                                
+  opencode  2.5.1                                         │ home      ~/.config/swrm/accounts/claude/work               
+  ★  standard    unknown                                  │ folders   ~/acme/api                                        
+  cursor  not installed                                   │           ~/acme/web                                        
+                                                          │ failover  → spare                                           
+                                                          │                                                             
+                                                          │ claude    2.1.347                                           
+                                                          │           ~/.local/bin/claude                               
+                                                          │                                                             
+                                                          │                                                             

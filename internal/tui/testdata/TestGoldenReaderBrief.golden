@@ -1,0 +1,30 @@
+swrm  parser   claude · ~/proj
+
+  Dec 18 requirement 01 requi… │    Fri Dec 18
+  14:32  commit it             │
+                               │▎ ❯ requirement 01                                                  14:02 · 7m · +2 −1
+                               │▎ │ requirement 02
+                               │▎ │ requirement 03
+                               │▎ │ requirement 04
+                               │▎ │ requirement 05
+                               │▎ │ requirement 06
+                               │▎ │ requirement 07
+                               │▎ │ requirement 08
+                               │▎ │ … 12 more lines · space
+                               │
+                               │    … 2 messages · 9 calls · +2 −1 · space
+                               │
+                               │  ● Done. All tests pass.
+                               │
+                               │  ❯ commit it                                                               14:32 · 1m
+                               │
+                               │    … 1 call · space
+                               │
+                               │  ● Committed.
+                               │
+                               │
+                               │
+                               │
+                               │
+
+message 1/6 · 100% · raw · brief

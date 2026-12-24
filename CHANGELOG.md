@@ -1,0 +1,14 @@
+# Changelog
+
+This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor version can change commands and file formats.
+
+## [0.3.0] - unreleased
+
+The first public release.
+
+- One browser for the sessions of Claude Code, Codex, OpenCode and Antigravity: read, search, resume, fork, export and trash.
+- Handoff of a conversation to another CLI, account or provider, as native history where the target allows it.
+- Two-way sync of skills, instructions, MCP servers, slash commands, subagents, guard rules and default models, with Cursor for MCP servers.
+- A command guard with one policy for every CLI.
+- Profiles for accounts and providers, with folder bindings, login state and plan usage.
+- `swrm ask` and an A2A server, `swrm race`, `swrm blame`, live sessions with macOS notifications, and usage statistics with a monthly budget.

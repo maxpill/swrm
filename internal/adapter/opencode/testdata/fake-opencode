@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""A stand-in for the opencode binary, implementing just what Fork and Delete
+use: export, import and session delete.
+
+Tests must never reach for the developer's installed CLI — it would be asked
+about fixture sessions it has never heard of, and the result would depend on
+whose machine ran the suite. This reproduces the parts of opencode's behaviour
+that swrm depends on, including the one that is easy to get wrong: export
+prints a human-readable line before the JSON document.
+
+The storage root arrives as SWRM_FAKE_OPENCODE_DATA. SWRM_FAKE_OPENCODE_VERSION
+picks the version (default 1.19.6); from 2.x the verbs, document shape and
+project scoping follow 2.5.1, still over the same file storage.
+"""
+import json
+import os
+import sys
+
+DATA = os.environ["SWRM_FAKE_OPENCODE_DATA"]
+STORAGE = os.path.join(DATA, "storage")
+
+
+def session_path(sid):
+    for root, _dirs, files in os.walk(os.path.join(STORAGE, "session")):
+        if sid + ".json" in files:
+            return os.path.join(root, sid + ".json")
+    return None
+
+
+def do_export(sid):
+    path = session_path(sid)
+    if path is None:
+        sys.stderr.write(f"session not found: {sid}\n")
+        return 1
+    with open(path) as fh:
+        info = json.load(fh)
+
+    messages = []
+    msg_dir = os.path.join(STORAGE, "message", sid)
+    if os.path.isdir(msg_dir):
+        loaded = []
+        for name in sorted(os.listdir(msg_dir)):
+            if not name.endswith(".json"):
+                continue
+            with open(os.path.join(msg_dir, name)) as fh:
+                loaded.append(json.load(fh))
+        # Conversation order, not filename order: an export ordered
+        # alphabetically would put an assistant reply before the question.
+        loaded.sort(key=lambda m: m.get("time", {}).get("created", 0))
+        for minfo in loaded:
+            parts = []
+            part_dir = os.path.join(STORAGE, "part", minfo["id"])
+            if os.path.isdir(part_dir):
+                for pname in sorted(os.listdir(part_dir)):
+                    with open(os.path.join(part_dir, pname)) as fh:
+                        parts.append(json.load(fh))
+            messages.append({"info": minfo, "parts": parts})
+
+    # The real command prints this banner to stderr; swrm still skips to the
+    # first brace in case a build puts it on stdout.
+    sys.stderr.write(f"Exporting session: {sid}\n")
+    json.dump({"info": info, "messages": messages}, sys.stdout)
+    sys.stdout.write("\n")
+    return 0
+
+
+def do_import(path):
+    # Like the real binary: ids in the file are kept, the session's directory
+    # comes from the importing process's cwd, and re-importing an id updates
+    # only that directory (messages and parts are insert-or-ignore).
+    with open(path) as fh:
+        doc = json.load(fh)
+
+    info = dict(doc["info"])
+    sid = info["id"]
+    info["directory"] = os.getcwd()
+    project = info.get("projectID", "global")
+    out_dir = os.path.join(STORAGE, "session", project)
+    os.makedirs(out_dir, exist_ok=True)
+    target = os.path.join(out_dir, sid + ".json")
+    if os.path.exists(target):
+        with open(target) as fh:
+            existing = json.load(fh)
+        existing["directory"] = info["directory"]
+        info = existing
+    with open(target, "w") as fh:
+        json.dump(info, fh)
+
+    for message in doc.get("messages", []):
+        minfo = dict(message["info"])
+        mid = minfo["id"]
+        mdir = os.path.join(STORAGE, "message", sid)
+        os.makedirs(mdir, exist_ok=True)
+        mpath = os.path.join(mdir, mid + ".json")
+        if os.path.exists(mpath):
+            continue
+        with open(mpath, "w") as fh:
+            json.dump(minfo, fh)
+
+        pdir = os.path.join(STORAGE, "part", mid)
+        os.makedirs(pdir, exist_ok=True)
+        for part in message.get("parts", []):
+            with open(os.path.join(pdir, part["id"] + ".json"), "w") as fh:
+                json.dump(part, fh)
+
+    sys.stdout.write(f"Imported session: {sid}\n")
+    return 0
+
+
+def export_v2(sid):
+    # 2.x export only finds sessions of the cwd's project.
+    path = session_path(sid)
+    if path is None:
+        sys.stderr.write(f"Session not found: {sid}\n")
+        return 1
+    with open(path) as fh:
+        info = json.load(fh)
+    if os.path.realpath(info.get("directory", "")) != os.path.realpath(os.getcwd()):
+        sys.stderr.write(f"Session not found: {sid}\n")
+        return 1
+    zero = {"input": 0, "output": 0, "reasoning": 0, "cache": {"read": 0, "write": 0}}
+    messages = []
+    msg_dir = os.path.join(STORAGE, "message", sid)
+    loaded = []
+    if os.path.isdir(msg_dir):
+        for name in sorted(os.listdir(msg_dir)):
+            with open(os.path.join(msg_dir, name)) as fh:
+                loaded.append(json.load(fh))
+    loaded.sort(key=lambda m: m.get("time", {}).get("created", 0))
+    for minfo in loaded:
+        texts = []
+        part_dir = os.path.join(STORAGE, "part", minfo["id"])
+        if os.path.isdir(part_dir):
+            for pname in sorted(os.listdir(part_dir)):
+                with open(os.path.join(part_dir, pname)) as fh:
+                    part = json.load(fh)
+                if part.get("type") == "text":
+                    texts.append(part.get("text", ""))
+        m = {"id": minfo["id"], "time": minfo.get("time", {}), "type": minfo["role"]}
+        if minfo["role"] == "user":
+            m["text"] = "\n\n".join(texts)
+        else:
+            m.update(agent="build", model={"id": minfo.get("modelID", "m"), "providerID": "p"},
+                     content=[{"type": "text", "text": t} for t in texts], finish="stop", cost=0, tokens=zero)
+        messages.append(m)
+    doc = {"info": {"id": sid, "projectID": "p", "title": info.get("title", ""), "time": info.get("time", {}),
+                    "location": {"directory": info.get("directory", "")}, "cost": 0, "tokens": zero},
+           "messages": messages}
+    json.dump(doc, sys.stdout)
+    sys.stdout.write("\n")
+    return 0
+
+
+def import_v2(path, directory):
+    with open(path) as fh:
+        doc = json.load(fh)
+    info = doc["info"]
+    # The keys 2.5.1's import schema rejects a document without.
+    for key in ("id", "projectID", "time", "cost", "tokens"):
+        if key not in info:
+            sys.stderr.write(f"Error: Failed to import session: Bad Request (info.{key})\n")
+            return 1
+    for m in doc["messages"]:
+        need = ("id", "time", "type") + (("agent", "model", "content") if m["type"] == "assistant" else ("text",))
+        for key in need:
+            if key not in m:
+                sys.stderr.write(f"Error: Failed to import session: Bad Request (message.{key})\n")
+                return 1
+    sid = info["id"]
+    out_dir = os.path.join(STORAGE, "session", "global")
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, sid + ".json"), "w") as fh:
+        json.dump({"id": sid, "slug": "imported", "directory": directory or os.getcwd(),
+                   "title": info.get("title") or "", "time": info["time"]}, fh)
+    for m in doc["messages"]:
+        mid = m["id"]
+        mdir = os.path.join(STORAGE, "message", sid)
+        os.makedirs(mdir, exist_ok=True)
+        minfo = {"id": mid, "sessionID": sid, "role": m["type"], "time": m["time"]}
+        if m["type"] == "assistant":
+            minfo["modelID"] = m["model"]["id"]
+        with open(os.path.join(mdir, mid + ".json"), "w") as fh:
+            json.dump(minfo, fh)
+        texts = [m["text"]] if m["type"] == "user" else [c["text"] for c in m["content"] if c.get("type") == "text"]
+        pdir = os.path.join(STORAGE, "part", mid)
+        os.makedirs(pdir, exist_ok=True)
+        for i, text in enumerate(texts):
+            with open(os.path.join(pdir, f"prt_{mid[4:]}{i:02d}.json"), "w") as fh:
+                json.dump({"id": f"prt_{mid[4:]}{i:02d}", "sessionID": sid, "messageID": mid, "type": "text", "text": text}, fh)
+    sys.stdout.write(f"Imported session: {sid}\n")
+    return 0
+
+
+def do_delete(sid):
+    path = session_path(sid)
+    if path is None:
+        return 1
+    os.remove(path)
+    return 0
+
+
+def main(argv):
+    if not argv:
+        return 1
+    version = os.environ.get("SWRM_FAKE_OPENCODE_VERSION", "1.19.6")
+    if argv[0] == "--version":
+        sys.stdout.write(("opencode v" if version.startswith("2") else "") + version + "\n")
+        return 0
+    if version.split(".")[0] != "1":
+        args = [a for a in argv if a != "--standalone"]
+        if args[:2] == ["session", "export"] and len(args) == 3:
+            return export_v2(args[2])
+        if args[:2] == ["session", "import"]:
+            directory = ""
+            if "--directory" in args:
+                i = args.index("--directory")
+                directory = args[i + 1]
+                del args[i:i + 2]
+            return import_v2(args[2], directory)
+        if args[:2] == ["session", "delete"] and len(args) == 3:
+            return do_delete(args[2])
+        sys.stderr.write(f"fake-opencode 2: unsupported (the real 2.x opens its TUI): {argv}\n")
+        return 2
+    if argv[0] == "export" and len(argv) > 1:
+        return do_export(argv[1])
+    if argv[0] == "import" and len(argv) > 1:
+        return do_import(argv[1])
+    if argv[0] == "session" and len(argv) > 2 and argv[1] == "delete":
+        return do_delete(argv[2])
+    sys.stderr.write(f"fake-opencode: unsupported: {argv}\n")
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

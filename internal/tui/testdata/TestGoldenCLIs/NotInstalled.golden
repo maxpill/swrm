@@ -1,0 +1,20 @@
+  clis 3   skills 0   mcp 0   hooks 0   memory 0   commands 0   agents 0   plugins 0
+
+  claude  2.1.347                                         │ cursor                                                      
+  ★  standard    ana@home.example           week 12%      │                                                             
+   ⌂ work        ana@acme.example           week 64%      │ cursor    not installed                                     
+     spare !     signed out                               │ docs      https://cursor.com/docs/cli                       
+     qwen        provider · token-plan.qw…  $QWEN_KEY set │                                                             
+     glm !       provider · api.z.example   key missing   │                                                             
+  codex  0.179.0                                          │                                                             
+     standard !  ana@home.example           week 92%      │                                                             
+  ★  second !    ana@home.example                         │                                                             
+  opencode  2.5.1                                         │                                                             
+  ★  standard    unknown                                  │                                                             
+❯ cursor  not installed                                   │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             

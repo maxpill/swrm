@@ -1,0 +1,20 @@
+  + new chat    claude                                    │ Debug syntax highlighting                                   
+  Pinned                                                  │ claude · /w/gadget                                          
+❯ ★ 2d    claude   gadget · Debug syntax highlighting     │ 2d                                                          
+  Today · 3                                               │ ────────────────────────────────────────────────────────────
+    2m    claude   swrm · Fix the pricing table           │   Sat Aug 1                                                 
+    14m   codex    swrm · Refactor the adapter layer      │                                                             
+    3h    opencode other · Add tests for sync #infra      │ ❯ why does the parser drop unicode?                  09:30  
+  Wed Aug 19                                              │                                                             
+    12:00 agy      (untitled)                             │ ● Because it slices bytes, not runes.                       
+                                                          │                                                             
+                                                          │ ❯ fix it then                                        09:30  
+                                                          │                                                             
+                                                          │ ● Done — see textutil.go.                                   
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             

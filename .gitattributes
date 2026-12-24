@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.gif binary
+*.golden -text
+**/testdata/** -text
+internal/chromalexers/** -text linguist-vendored

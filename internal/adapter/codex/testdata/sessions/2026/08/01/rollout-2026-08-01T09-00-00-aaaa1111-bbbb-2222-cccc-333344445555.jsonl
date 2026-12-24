@@ -1,0 +1,7 @@
+{"timestamp": "2026-08-01T09:00:00.000Z", "type": "session_meta", "payload": {"session_id": "aaaa1111-bbbb-2222-cccc-333344445555", "cwd": "/Users/test/proj", "originator": "codex_cli", "cli_version": "0.145.0", "model_provider": "openai", "git": {"branch": "main", "commit_hash": "eae996253a074ac18aa832f9730a294181c24c9d"}}}
+{"timestamp": "2026-08-01T09:00:01Z", "type": "turn_context", "payload": {"model": "gpt-5.6-terra", "cwd": "/Users/test/proj", "approval_policy": "on-request"}}
+{"timestamp": "2026-08-01T09:00:01.000Z", "type": "event_msg", "payload": {"type": "task_started", "model_context_window": 272000}}
+{"timestamp": "2026-08-01T09:00:02.000Z", "type": "response_item", "payload": {"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "<permissions instructions>sandbox stuff</permissions instructions>"}]}}
+{"timestamp": "2026-08-01T09:00:03.000Z", "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "<recommended_plugins>noise</recommended_plugins>"}]}}
+{"timestamp": "2026-08-01T09:00:04.000Z", "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "refactor the parser to handle unicode"}]}}
+{"timestamp": "2026-08-01T09:00:10.000Z", "type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Starting with the tokenizer."}]}}

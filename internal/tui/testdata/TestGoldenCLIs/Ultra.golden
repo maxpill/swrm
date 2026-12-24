@@ -1,0 +1,20 @@
+  clis 3   skills 0   mcp 0   hooks 0   memory 0   commands 0   agents 0   plugins 0
+
+  claude  2.1.347                                                                                │ claude@glm                                                                                           
+  ★  standard    ana@home.example                    max 5x   week 12% · resets Sat 11:00        │ ! ANTHROPIC_AUTH_TOKEN references $GLM_KEY, which is not set in shell                                
+   ⌂ work        ana@acme.example                    team     week 64% · resets Sat 11:00        │                                                                                                      
+     spare !     signed out                                                                      │ account   provider · api.z.example                                                                   
+     qwen        provider · token-plan.qwen.example           $QWEN_KEY set                      │ env       ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN                                                   
+❯    glm !       provider · api.z.example                     key missing                        │                                                                                                      
+  codex  0.179.0                                                                                 │ claude    2.1.347                                                                                    
+     standard !  ana@home.example                    prolite  week 92% · resets Sat 11:00        │           ~/.local/bin/claude                                                                        
+  ★  second !    ana@home.example                    prolite                                     │                                                                                                      
+  opencode  2.5.1                                                                                │                                                                                                      
+  ★  standard    unknown                                                                         │                                                                                                      
+  cursor  not installed                                                                          │                                                                                                      
+                                                                                                 │                                                                                                      
+                                                                                                 │                                                                                                      
+                                                                                                 │                                                                                                      
+                                                                                                 │                                                                                                      
+                                                                                                 │                                                                                                      
+                                                                                                 │                                                                                                      
