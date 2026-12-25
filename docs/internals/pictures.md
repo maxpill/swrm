@@ -27,6 +27,10 @@ Embed a pair with `<picture>`, a dark `<source>`, and an `alt` text that says wh
 - The stubs answer with the versions the handoff was tested with. Raise them together with the versions in the adapters, or the picker shows a warning.
 - The home uses the resolved path, because `blame` compares paths with those in the transcripts.
 
+## The film in the README
+
+GitHub plays a video in a README only from its own attachments, not from a file in the repository. So the film is not in `docs/assets/`: `gh pr comment <number> --attach <file>` uploads it and gives a `user-attachments` address, which stands alone on its line. A free account may upload 10 MB per video. An upload cannot be taken back.
+
 ## Size
 
 Each file stays in every clone for good, so commit only a finished version. One GIF is at most 1 MB, the README loads at most 4 MB, and `docs/assets/` holds at most 8 MB.
