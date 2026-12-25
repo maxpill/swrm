@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Terminal UI
 
 The `internal/tui` package is the swrm terminal UI. A root model owns the terminal, the theme and the global keys. Screens draw their own bodies. This page covers the update loop, background writes, the transcript reader and preview, search, forms and the clis tab.

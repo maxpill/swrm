@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+#
 # Startup benchmark: warm-cache paint must stay under 50ms.
 set -euo pipefail
 cd "$(dirname "$0")/.."

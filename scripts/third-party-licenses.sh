@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+#
 # Writes the licences of everything linked into the release binaries to licenses/THIRD_PARTY_LICENSES.txt.
 set -eu
 cd "$(dirname "$0")/.."

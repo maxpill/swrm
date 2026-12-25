@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Command fakecli impersonates the agentic CLIs swrm drives, so the drivers
 // can be tested against a real subprocess.
 //

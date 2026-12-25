@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package blame says which conversation wrote a line of code: it matches what
 // git blame reports against the edits agents recorded in their transcripts.
 package blame

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+
 Output "docs/assets/demo.gif"
 Source scripts/demo/tapes/settings.tape
 

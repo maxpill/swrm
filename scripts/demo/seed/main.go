@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Command seed fills a temporary home with made-up sessions, config and stub
 // CLIs, so the recordings in docs/assets show no real conversation.
 //

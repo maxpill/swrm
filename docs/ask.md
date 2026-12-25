@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # One agent asking another
 
 `swrm ask` runs a single task in another CLI and prints the answer. You can call it, and so can an agent.

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package export renders a session's conversation to markdown — the shape
 // both `swrm export` and cross-CLI handoff write.
 package export

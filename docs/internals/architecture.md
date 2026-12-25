@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Architecture
 
 swrm is a Go launcher, browser and config layer over the vendor CLIs. It is one binary with no runtime dependencies. It has no chat mode of its own; the vendor CLIs do the model work.

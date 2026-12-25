@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package variant manages execution profiles (variants) for vendor CLIs.
 //
 // A Variant unifies provider presets (custom environment variables such as

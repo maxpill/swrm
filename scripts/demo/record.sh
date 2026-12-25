@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+#
 # Records docs/assets with vhs, on made-up sessions in a temporary home.
 # Usage: scripts/demo/record.sh [tape...], by default every tape in scripts/demo/tapes
 set -eu

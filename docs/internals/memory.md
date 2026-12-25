@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Personal memory
 
 Personal memory is the user's own notes, shared by every CLI through symlinks. It is opt-in and swrm never writes it unasked. The code lives in `internal/store` (`memory.go`, `memory_link.go`, `memory_index.go`, `memory_check.go`), the doctor checks in `internal/doctor/memory.go`, and the commands in `cmd/swrm/memory_cmds.go`.

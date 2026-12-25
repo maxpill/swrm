@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Testing and CI
 
 Tests run offline, away from the developer's CLI homes, and under the race detector. `internal/testenv` isolates the environment, `internal/e2e` builds and drives the real binary with fake vendor CLIs, and `internal/adapter/conformance` checks every adapter.

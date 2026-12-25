@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Guard
 
 The guard decides whether an agent's shell command runs. The rules live in a policy file, the matcher is in `internal/store/hooks`, and the hook entry point is in `internal/hookruntime`. Each CLI gets the policy in its own form: a hook, a permission map, or native permission rules.

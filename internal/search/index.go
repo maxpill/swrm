@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package search provides full-text search across session transcripts.
 //
 // The index is inverted (token → the sessions containing it) and built

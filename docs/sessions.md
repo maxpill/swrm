@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Sessions
 
 `swrm` opens one list of the conversations from every installed CLI. swrm reads them from the files each CLI keeps, so there is nothing to import.

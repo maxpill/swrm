@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package doctor health-checks every integration: CLIs installed, store
 // materialization intact, drift since last sync, supporting tools present.
 package doctor

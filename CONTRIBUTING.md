@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Contributing
 
 Bug reports, fixes and support for new CLI versions are welcome. For a new feature, please open an issue first, so we can agree on it before you write it.
@@ -21,6 +26,7 @@ The tests run offline and in temporary homes. They never touch your own CLI conf
 ## Before you open a pull request
 
 - `go test ./...`, `go vet ./...` and `golangci-lint run` pass. CI also runs `go test -race` on macOS and Linux.
+- New files start with the same two header lines as the others. `golangci-lint run --fix` adds them to Go files.
 - A bug fix comes with a test that fails without it.
 - A change to a screen updates the golden files: `go test ./internal/tui -update`, then read the diff.
 - Test data is made up. Never paste a real transcript, path, name or key.

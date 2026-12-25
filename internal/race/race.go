@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package race gives several agents the same task, each in a git worktree of
 // its own, and brings the chosen result back.
 package race

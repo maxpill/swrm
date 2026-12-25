@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # swrm: notes for people and agents working on this repo
 
 swrm is a Go launcher, browser and config layer over the vendor CLIs (Claude Code, Codex, OpenCode, Antigravity, Cursor). It is one static binary. It has no chat mode of its own, and that is on purpose.
@@ -93,5 +98,6 @@ A change is done when tests, vet and lint pass and you have seen the changed com
 ## Style
 
 - Comments state the rule that holds now, in a line or two. History belongs in the commit message.
+- Every file starts with the author header, as in `cmd/swrm/main.go`; `golangci-lint run --fix` adds it to Go files. Never put it on `internal/chromalexers`, which is Chroma's code, or on `testdata`. The pictures get it from `scripts/art`.
 - Test files are named after what they test. Test data is made up: no real paths, names, transcripts or keys.
 - When behaviour changes, update the page in `docs/` for users, the page in `docs/internals/`, and `CHANGELOG.md`.

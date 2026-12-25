@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Guard
 
 The guard checks each shell command an agent wants to run against rules you write once. It can deny the command, ask you first, or allow it.

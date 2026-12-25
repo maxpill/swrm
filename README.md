@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
   <img alt="swrm: one terminal app for all your coding agents. Claude, Codex, OpenCode, Antigravity and Cursor come together in it." src="docs/assets/banner-light.svg">
@@ -144,4 +149,4 @@ swrm is an independent project. It is not affiliated with Anthropic, OpenAI, Goo
 
 ## License
 
-[MIT](LICENSE). The syntax highlighting definitions in `internal/chromalexers` come from [Chroma](https://github.com/alecthomas/chroma) and keep their own [license](internal/chromalexers/COPYING).
+Made by [Max Pilzys](https://github.com/maxpill). [MIT](LICENSE). The syntax highlighting definitions in `internal/chromalexers` come from [Chroma](https://github.com/alecthomas/chroma) and keep their own [license](internal/chromalexers/COPYING).

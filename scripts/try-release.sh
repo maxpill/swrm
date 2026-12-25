@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+#
 # Installs a published version from every channel and checks that each one starts.
 # It replaces an installed swrm, so run it on a CI machine or in a container only.
 # Usage: scripts/try-release.sh <version>

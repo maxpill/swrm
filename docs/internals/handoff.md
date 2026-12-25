@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Handoff
 
 Handoff moves a session to another CLI or profile. The feature lives in `internal/handoff`. The TUI picker (`c` in the session list and in the reader, `internal/tui/sessions_handoff.go`) and the command `swrm handoff` (`cmd/swrm/handoff_cmd.go`) only call it.

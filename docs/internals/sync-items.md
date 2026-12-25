@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Commands, agents and plugins
 
 Slash commands, subagents and Claude plugins are synced kinds. The code lives in `internal/store` (`sync_items.go`, `items.go`, `items_edit.go`, `render.go`, `plugins.go`) and the per-CLI formats in `internal/adapter`.

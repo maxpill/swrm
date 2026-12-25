@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package budgetguard stops a launch once the month's spend has passed a
 // budget the user set, and warns as it approaches.
 package budgetguard

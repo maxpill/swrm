@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Sync and the store
 
 The store (`internal/store`) holds the canonical config: MCP servers, skills, commands, agents, rules, models, hook policy and memory. Its one sync engine, `store.Layout.Sync`, writes that config into each CLI's vendor files. `internal/syncer` is the only entry point: `syncer.Run` for explicit and background passes, `syncer.BeforeLaunch` before a launch.

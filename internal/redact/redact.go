@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package redact finds the credentials an MCP server carries inline (a secret
 // flag's value in args, a secret query value or userinfo password in a url).
 // Both the config bundle and sync's printed diffs use it, so what one hides

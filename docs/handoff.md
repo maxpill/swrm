@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Handoff
 
 A handoff continues a conversation in another CLI, account or provider. The new agent gets the conversation as its own history, so it carries on instead of reviewing a pasted transcript.

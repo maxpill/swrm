@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Sessions, history and search
 
 This part reads each CLI's transcripts into sessions and turns, caches them, searches them, and tracks usage and cost. The code is in `internal/adapter` (one subpackage per CLI), `internal/session` (cache, scan, resume), `internal/stats` (usage and cost), `internal/pricing`, `internal/search`, `internal/trash`, `internal/live`, `internal/blame` and `internal/race`.

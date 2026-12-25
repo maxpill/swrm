@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Releasing
 
 A pushed `v*` tag starts `.github/workflows/release.yml`. It runs vet and the tests with the race detector, then GoReleaser builds macOS and Linux archives for amd64 and arm64, writes `SHA256SUMS`, publishes the GitHub release and updates the Homebrew cask. The job `pypi` puts the same binaries on PyPI, and the last one, `try`, installs the release from every channel on macOS and Linux.

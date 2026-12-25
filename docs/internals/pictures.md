@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Pictures and recordings
 
 Everything in `docs/assets/` is made by a script. Never edit a file there by hand.

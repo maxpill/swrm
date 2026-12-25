@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Command package turns the archives of a release into Python wheels.
 // Usage: go run ./scripts/package <folder with the archives and SHA256SUMS> <new output folder>
 package main
@@ -202,7 +205,7 @@ func writeWheel(dir, version, tags string, files []file) error {
 	info, scripts := base+".dist-info/", base+".data/scripts/"
 
 	var meta, wheel strings.Builder
-	fmt.Fprintf(&meta, "Metadata-Version: 2.4\nName: swrm-cli\nVersion: %s\nSummary: %s\nKeywords: %s\nLicense-Expression: MIT\n", version, summary, strings.Join(keywords, ","))
+	fmt.Fprintf(&meta, "Metadata-Version: 2.4\nName: swrm-cli\nVersion: %s\nSummary: %s\nAuthor: Max Pilzys\nKeywords: %s\nLicense-Expression: MIT\n", version, summary, strings.Join(keywords, ","))
 	fmt.Fprint(&wheel, "Wheel-Version: 1.0\nGenerator: swrm-package\nRoot-Is-Purelib: false\n")
 	for tag := range strings.SplitSeq(tags, ".") {
 		fmt.Fprintf(&wheel, "Tag: py3-none-%s\n", tag)

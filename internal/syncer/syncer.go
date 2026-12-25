@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package syncer is the one entry to the store's sync engine: every command,
 // screen and launch that syncs goes through it.
 package syncer

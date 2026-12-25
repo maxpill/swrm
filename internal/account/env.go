@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package account answers questions about the login behind a variant: the
 // environment it runs in, who is signed in there, how much of the plan is
 // used, and which account to fall back to.

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package process owns the generic side-effect boundary: process
 // specification, environment overlay construction, and process replacement.
 //

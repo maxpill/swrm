@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package cursor integrates Cursor CLI (cursor-agent): launch, resume-latest,
 // resume-by-chatId, and MCP config sync. Nothing else, on purpose.
 //

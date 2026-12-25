@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package opencode integrates OpenCode. Current versions keep every session in
 // one SQLite database (opencode.db); older ones wrote JSON files under
 // storage/, which are still read for sessions the database lacks.

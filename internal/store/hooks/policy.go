@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package hooks defines guard policies once and evaluates them for every
 // CLI's hook contract. The generated hook entries all invoke
 // `swrm hook exec --cli <id>` — one Go implementation instead of N

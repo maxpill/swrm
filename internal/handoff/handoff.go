@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package handoff carries a conversation from one CLI into a fresh session of
 // another: pick the turns worth sending, render them, write the file, build
 // the launch.

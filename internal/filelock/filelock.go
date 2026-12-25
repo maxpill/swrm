@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package filelock is the one advisory cross-process lock swrm uses for
 // read-modify-write of shared state files.
 package filelock

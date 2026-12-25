@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package stats aggregates cross-CLI usage from each CLI's own local data
 // (no external dependency) and computes per-session cost.
 package stats

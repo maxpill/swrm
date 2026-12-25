@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package a2a offers one CLI in one folder as an A2A agent, and asks such agents.
 package a2a
 

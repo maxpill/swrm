@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package hookruntime executes one PreToolUse hook invocation end-to-end:
 // read the payload from stdin, look up the adapter's hook protocol, load
 // the canonical policy, evaluate it, and respond in the right on-wire

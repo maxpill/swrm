@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package usageguard blocks launching Claude Code when the plan allocation
 // is exhausted and a new session would bill pay-as-you-go usage credits.
 //

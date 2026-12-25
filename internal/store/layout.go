@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package store is swrm's canonical config store and its sync engine:
 // skills, rules, MCP definitions, memory and hook policies live here once
 // and are materialized into every CLI's native format.

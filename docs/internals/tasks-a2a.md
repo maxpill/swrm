@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Tasks and A2A
 
 Tasks and the A2A server are owned by `internal/delegate` (`delegate.Run`) and `internal/a2a`. `swrm ask` and `swrm a2a serve` are thin callers of `delegate.Run`. Each CLI's headless command comes from `adapter.TaskRunner`, which builds the command and parses one output line.

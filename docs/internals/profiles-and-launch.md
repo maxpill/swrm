@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Profiles and launch
 
 Profiles are stored and changed in `internal/variant`. `internal/launch` builds the environment of each launch. `internal/account` knows who is signed in and what plan is left, and `internal/guard` judges the launch before it runs.

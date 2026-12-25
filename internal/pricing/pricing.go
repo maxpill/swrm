@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package pricing resolves per-token USD rates from the community LiteLLM
 // pricing table (the same source tokscale used), cached locally, with an
 // embedded fallback so cost display works offline.

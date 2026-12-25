@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+#
 # swrm installer — downloads the latest release, verifies its checksum, and
 # installs to ~/.local/bin (override with SWRM_INSTALL_DIR).
 #

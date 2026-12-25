@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+
 # Shared by every tape. Colours follow docs/assets/banner-dark.svg.
 Set Shell bash
 Set Width 1280

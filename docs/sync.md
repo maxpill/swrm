@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Sync
 
 swrm keeps one copy of your config in `~/.config/swrm/store/` and writes it into each CLI in that CLI's own format. A change made inside any CLI goes back to the store, and from there to the others.

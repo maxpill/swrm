@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package configbundle moves swrm's whole canonical config in and out of one
 // self-describing JSON file: the store (skills, rules, MCP definitions, hook
 // policy, memory) plus accounts.toml, alongside a reference-only

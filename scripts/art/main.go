@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Command art draws the pictures in docs/assets, each for a dark and a light page.
 // Usage: go run ./scripts/art, with rsvg-convert installed for the social preview.
 package main
@@ -183,6 +186,7 @@ type picture struct {
 
 func (p picture) render(colors palette) string {
 	c := &canvas{palette: colors, w: p.w, h: p.h}
+	c.add("<!--\nCopyright (c) 2026 Max Pilzys, https://github.com/maxpill\nSPDX-License-Identifier: MIT\n-->")
 	c.add(`<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" viewBox="0 0 %g %g" role="img" font-family="%s">`, p.w, p.h, p.w, p.h, font)
 	c.add(`<title>%s</title>`, html.EscapeString(p.title))
 	c.add(`<style>

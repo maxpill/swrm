@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package tui is the swrm terminal UI. Iron rule: no synchronous I/O in
 // Update or View — the first paint comes from the disk cache alone, and
 // every refresh is a tea.Cmd resolving to a typed message.

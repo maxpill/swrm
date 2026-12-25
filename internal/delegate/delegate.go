@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package delegate runs one task in another CLI, headless, and returns its
 // answer. `swrm ask` and the A2A server are its two callers.
 package delegate

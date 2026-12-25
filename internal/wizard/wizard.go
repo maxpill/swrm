@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package wizard is the guided first-run setup: detect CLIs, import
 // existing config, install what's missing, walk through auth, bootstrap the
 // shared layer, and finish with a doctor pass. Every step is skippable and

@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
 # Config bundles
 
 A config bundle is `swrm config export` output: the store plus a reference-only snapshot of the vendor CLI configs. The code lives in `internal/configbundle` (`bundle.go`, `apply.go`, `collect.go`, `redact.go`, `redact_mcp.go`), with the shared secret patterns in `internal/redact`. A bundle is shared and downloaded, so the importer treats it as untrusted input.

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package antigravity integrates Google Antigravity CLI (agy). Conversations
 // are per-uuid SQLite files under conversations/, each holding the steps of
 // one thread. The JSON caches beside them are stale — agy writes

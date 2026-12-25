@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 //go:build manual
 
 // Package manual holds a live round-trip against real CLI data. Run with:

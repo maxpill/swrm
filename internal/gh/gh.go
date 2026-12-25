@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+// SPDX-License-Identifier: MIT
+
 // Package gh shells out to the GitHub CLI. swrm never installs it and never
 // depends on it at build time — it is an optional external tool.
 //

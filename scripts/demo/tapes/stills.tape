@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+# SPDX-License-Identifier: MIT
+
 # Single frames for the guides; the recording itself is thrown away.
 Output "/private/tmp/swrm-demo/stills.gif"
 Source scripts/demo/tapes/settings.tape
