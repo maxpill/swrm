@@ -39,6 +39,7 @@ func FuzzReadApply(f *testing.F) {
 		f.Add(buf.Bytes())
 	}
 	f.Add([]byte(`{"swrm_bundle":1,"files":[{"path":"swrm/store/skills/../../x","text":"a"}]}`))
+	f.Add([]byte(`{"swrm_bundle":1,"files":[{"path":"swrm/store/skills/..0","text":"a"}]}`))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		b, err := Read(bytes.NewReader(data))
 		if err != nil {
@@ -61,7 +62,7 @@ func FuzzReadApply(f *testing.F) {
 			}
 			for _, dir := range trees {
 				rel, err := filepath.Rel(dir, target)
-				allowed = allowed || err == nil && rel != "." && !strings.HasPrefix(rel, "..")
+				allowed = allowed || err == nil && rel != "." && filepath.IsLocal(rel)
 			}
 			if !allowed {
 				t.Fatalf("plans to write %q at %s", file.Path, target)
