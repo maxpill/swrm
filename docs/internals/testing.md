@@ -82,5 +82,5 @@ A temp `SWRM_HOME` isolates only swrm's own store and state. Vendor config paths
 - `@v6` pins golangci-lint v1.64.8, which is built with Go 1.24 and refuses a module that targets Go 1.26.
 - CI uses Go `1.26.x`, the newest patch. Actions are pinned to a commit; Dependabot moves them.
 - `setup-go` keeps one cache per OS and `go.sum`, and the first job that ends fills it for good. Only the `test` job uses it, because it compiles the most. Every other Go job sets `cache: false`.
-- The fuzz targets run in one job per package. A target added to a package in the matrix is found by its name. `fuzz` only sums them up, because `main` requires a check of that name.
+- The fuzz targets run in one job per package. A target added to a package in the matrix is found by its name, but a package that gets its first one has to be added there. Give a job three targets at most, or it becomes the slowest. `fuzz` only sums them up, because `main` requires a check of that name.
 - When fixing lint findings locally, expect several passes. Inserting `_ =` shifts every line number below it.

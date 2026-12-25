@@ -35,13 +35,17 @@ jobs:
       # Go starts packages in the order given. With the longest ones first, none is left to run alone at the end.
       - run: go test -race -count=1 -timeout 15m ./internal/e2e ./internal/store/hooks ./internal/tui ./internal/store ./...
 
-  # 30 s of random input per target: the parsers of vendor output, the guard's matcher, bundle redaction and the renderer.
-  # A crasher is written to testdata/fuzz; commit it as a regression case.
+  # 30 s of random input per target, for every package that has one. A crasher is written to testdata/fuzz; commit it as a
+  # regression case. A package with many targets is split: part p of n takes every n-th one.
   fuzz-package:
     strategy:
       fail-fast: false
       matrix:
-        pkg: [adapter/claude, adapter/codex, adapter/antigravity, store/hooks, configbundle, tui]
+        pkg: [adapter/antigravity, adapter/claude, adapter/codex, adapter/opencode, configbundle, pricing, search, store/hooks, tui]
+        part: [1/1]
+        include:
+          - { pkg: store, part: 1/2 }
+          - { pkg: store, part: 2/2 }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,13 +62,20 @@ jobs:
           key: fuzz-${{ matrix.pkg }}-${{ hashFiles('go.sum') }}
       - name: fuzz ${{ matrix.pkg }}
         working-directory: internal/${{ matrix.pkg }}
+        env:
+          PART: ${{ matrix.part }}
         run: |
           set -euo pipefail
-          targets=$(grep -hoE '^func Fuzz\w+' ./*_test.go | cut -d' ' -f2)
+          targets=$(grep -hoE '^func Fuzz\w+' ./*_test.go | cut -d' ' -f2 | awk -v p="${PART%/*}" -v n="${PART#*/}" 'NR % n == p % n')
+          test -n "$targets"
+          # Go may spend a minute on making one input shorter, and tries no other meanwhile: hence the last flag.
           for target in $targets; do
             echo "==> $target"
-            go test -run "^${target}$" -fuzz "^${target}$" -fuzztime 30s
+            go test -run "^${target}$" -fuzz "^${target}$" -fuzztime 30s -fuzzminimizetime 1s
           done
+      # The crasher goes away with the runner, so the log has to hold it.
+      - if: failure()
+        run: git ls-files --others -- '*/testdata/fuzz/*' | xargs -r tail -n +1
 
   # The name that main requires, for all of the above.
   fuzz:
