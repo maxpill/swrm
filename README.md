@@ -57,7 +57,7 @@ swrm does not write to a CLI's config until you run a sync. `swrm sync --dry-run
 
 ## See it in 34 seconds
 
-Claude stops in the middle of a fix. One key hands the whole conversation to Codex, and one word finishes the job. Play it with sound.
+Claude stops in the middle of a fix. One key hands the whole conversation to Codex, and one word finishes the job. GitHub starts it muted, so turn the sound on.
 
 https://github.com/user-attachments/assets/b3b5a1c8-09a9-49f5-b725-805a8d696350
 
