@@ -137,6 +137,9 @@ func TestWheels(t *testing.T) {
 				t.Fatal(err)
 			}
 			contents[f.Name] = data
+			if f.Flags&0x8 != 0 {
+				t.Errorf("%s has a data descriptor, which PyPI rejects", f.Name)
+			}
 			if strings.HasSuffix(f.Name, "/RECORD") {
 				record = string(data)
 			}

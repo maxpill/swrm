@@ -6,6 +6,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"compress/flate"
 	"compress/gzip"
 	"crypto/sha256"
 	_ "embed"
@@ -14,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"log"
 	"maps"
@@ -23,7 +25,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 )
 
 const (
@@ -321,13 +322,29 @@ func writeWheel(dir, version, tags string, files []file) error {
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
 	for _, f := range contents {
-		h := &zip.FileHeader{Name: path.Clean(f.name), Method: zip.Deflate, Modified: time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)}
-		h.SetMode(f.mode())
-		w, err := z.CreateHeader(h)
+		var packed bytes.Buffer
+		c, err := flate.NewWriter(&packed, flate.DefaultCompression)
 		if err != nil {
 			return err
 		}
-		if _, err := w.Write(f.data); err != nil {
+		if _, err := c.Write(f.data); err != nil {
+			return err
+		}
+		if err := c.Close(); err != nil {
+			return err
+		}
+		h := &zip.FileHeader{
+			Name: path.Clean(f.name), Method: zip.Deflate, CreatorVersion: 20, ReaderVersion: 20,
+			CRC32: crc32.ChecksumIEEE(f.data), CompressedSize64: uint64(packed.Len()), UncompressedSize64: uint64(len(f.data)),
+			ModifiedDate: 1<<5 | 1, //nolint:staticcheck // 1980-01-01; CreateRaw ignores Modified
+		}
+		h.SetMode(f.mode())
+		// CreateHeader would put the sizes in a data descriptor, which PyPI rejects.
+		w, err := z.CreateRaw(h)
+		if err != nil {
+			return err
+		}
+		if _, err := w.Write(packed.Bytes()); err != nil {
 			return err
 		}
 	}
