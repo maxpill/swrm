@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -161,6 +162,20 @@ var equivalencePatterns = []struct{ pat, typ string }{
 	{`(curl|wget) .*\| *(ba)?sh`, "regex"}, {`.*npm (i|install).*`, "regex"},
 }
 
+// equivalenceRegexps are equivalencePatterns compiled once: the corpus asks for
+// them thousands of times.
+var equivalenceRegexps = sync.OnceValue(func() []*regexp.Regexp {
+	out := make([]*regexp.Regexp, len(equivalencePatterns))
+	for i, p := range equivalencePatterns {
+		re, err := compile(p.pat, p.typ)
+		if err != nil {
+			panic(err)
+		}
+		out[i] = re
+	}
+	return out
+})
+
 // guardCorpus is every string literal in this package's tests: the commands
 // the suite already reasons about, plus the patterns and messages around them.
 func guardCorpus(t testing.TB) []string {
@@ -198,11 +213,8 @@ func agreeWithReference(t testing.TB, cmd string) {
 	}
 	for _, normalize := range []bool{false, true} {
 		set := newCandidateSet(cmd, normalize)
-		for _, p := range equivalencePatterns {
-			re, err := compile(p.pat, p.typ)
-			if err != nil {
-				t.Fatal(err)
-			}
+		for i, p := range equivalencePatterns {
+			re := equivalenceRegexps()[i]
 			single := singleCommand(p.pat, p.typ)
 			if got, want := set.match(re, normalize, single), referenceMatchesDepth(re, cmd, "", 0, normalize, single); got != want {
 				t.Fatalf("%q against %q (normalize=%v): candidates %v, reference %v", cmd, p.pat, normalize, got, want)
@@ -211,18 +223,13 @@ func agreeWithReference(t testing.TB, cmd string) {
 	}
 }
 
-func TestCandidatesAgreeWithReference(t *testing.T) {
-	corpus := guardCorpus(t)
-	if len(corpus) < 300 {
-		t.Fatalf("corpus has %d strings; the test files moved?", len(corpus))
-	}
-	for _, cmd := range corpus {
-		agreeWithReference(t, cmd)
-	}
-}
-
+// FuzzCandidatesAgreeWithReference checks the whole corpus in a plain go test too.
 func FuzzCandidatesAgreeWithReference(f *testing.F) {
-	for _, s := range guardCorpus(f) {
+	corpus := guardCorpus(f)
+	if len(corpus) < 300 {
+		f.Fatalf("corpus has %d strings; the test files moved?", len(corpus))
+	}
+	for _, s := range corpus {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, cmd string) {

@@ -36,7 +36,7 @@ A hook that takes longer than 10 s denies as well.
 
 `ExplainFor` answers as the named CLI would act. A CLI with no hook contract runs everything, and the preview says "not enforced". A permission-map CLI (OpenCode) gets only the glob rules that `PermissionEntries` and `AllowEntries` write. A preview uses the rule's first target.
 
-`Evaluate` is the hook hot path. `Explain` must give the same verdict. Both use the same candidate strings and the same matcher. `TestExplainAgreesWithEvaluate` checks this, and `TestCandidatesAgreeWithReference` checks the candidate matcher against `referenceEvaluate` in `reference_test.go`, which is the old per-pattern matcher kept as an oracle. `FuzzCandidatesAgreeWithReference` runs the same comparison on random input.
+`Evaluate` is the hook hot path. `Explain` must give the same verdict. Both use the same candidate strings and the same matcher. `TestExplainAgreesWithEvaluate` checks this, and `FuzzCandidatesAgreeWithReference` checks the candidate matcher against `referenceEvaluate` in `reference_test.go`, which is the old per-pattern matcher kept as an oracle. A plain `go test` compares them on every command in the package's tests, and fuzzing adds random input.
 
 Two evaluators that can drift let swrm promise one result and enforce another.
 
