@@ -38,6 +38,7 @@ internal/variant/  profiles: `variants.toml`, its operations, homes and tokens
 internal/account/  what is known about a profile: who is signed in, plan usage, failover, its env
 internal/launch/   application launch planning (target, env precedence)
 internal/delegate/ one task run headless in another CLI: env, guards, depth, write lock, process group
+internal/loop/     one prompt repeated in several agents, in a process of its own
 internal/a2a/      A2A server and client over internal/delegate
 internal/handoff/  cross-CLI handoff bundling, planning, verification and summarization
 internal/session/  session cache + catalog + lifecycle operations
@@ -69,6 +70,7 @@ flowchart TB
   handoff["handoff"]
   race["race · blame"]
   delegate["delegate"]
+  loop["loop"]
   a2a["a2a"]
   syncer["syncer"]
   hook["hookruntime"]
@@ -80,9 +82,10 @@ flowchart TB
   files[("the CLIs' own files")]
 
   cmd --> tui & data & handoff & race & a2a & syncer & hook & launch
-  tui --> data & handoff & syncer & launch
-  a2a --> delegate
-  cmd --> delegate
+  tui --> data & handoff & syncer & launch & loop
+  a2a & loop --> delegate
+  loop --> race
+  cmd --> delegate & loop
   delegate & handoff --> account
   account --> launch
   launch --> variant

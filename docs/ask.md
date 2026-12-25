@@ -27,7 +27,7 @@ It works with Claude Code, Codex and Antigravity. The task uses the profile, pla
 | `--timeout 20m` | how long to wait                                     |
 | `--json`        | the answer and the reference to continue it          |
 
-Without `--write`, the CLI's own switches keep the task read-only; it is not just asked to behave. Only one writing task can run in a folder at a time, and agents can ask each other at most two levels deep.
+Without `--write`, the CLI's own switches keep the task read-only; it is not just asked to behave. Only one writing task can run in a folder at a time, and agents can ask each other at most two levels deep. To repeat a prompt unattended, use a [loop](loop.md).
 
 **Read-only is not private.** The agent can read any file that you can.
 

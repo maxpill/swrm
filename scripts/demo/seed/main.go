@@ -8,6 +8,7 @@
 //	seed live <home> <pid>...   mark the first sessions as open in these processes
 //	seed agent <home> <cli>     play one agent of a race in the current folder
 //	seed settle <home>          let the race look nine minutes old
+//	seed loop <home>            write two loops and keep one running
 package main
 
 import (
@@ -35,8 +36,10 @@ func main() {
 		runAgent(args[1], args[2])
 	case len(args) == 2 && args[0] == "settle":
 		settle(args[1])
+	case len(args) == 2 && args[0] == "loop":
+		loops(args[1])
 	default:
-		log.Fatal("usage: seed <home> | live <home> <pid>... | agent <home> <cli> | settle <home>")
+		log.Fatal("usage: seed <home> | live <home> <pid>... | agent <home> <cli> | settle <home> | loop <home>")
 	}
 }
 

@@ -1,40 +1,40 @@
 swrm — keys
 
-navigation                                                manage › clis                                                 
-  tab / shift+tab  next / prev screen                       ↑/↓           move                                          
-  1-4              jump to a screen                         enter         make default                                  
-  ctrl+←/→         cycle screens — works while typing       o             open here                                     
-  ←/→ or h/l       move between tabs inside a screen        n             new profile                                   
-  ↑/↓ or k/j       move in a list                           e             edit                                          
-  enter / esc      act / back out                           R             rename                                        
-  ?                this help                                c             copy                                          
-  q / ctrl+c       quit                                     d             remove                                        
-                                                            L             sign in                                       
-sessions                                                    u             install/update the CLI                        
-  enter         resume                                      b             use in this folder                            
-  v             whole chat                                  f             failover                                      
-  shift+↑/↓     scroll the chat                             r             refresh                                       
-  c             continue in…                                                                                            
-  f             fork in new tab                           sync                                                          
-  e             export md                                   enter/s       apply sync                                    
-  /             search                                      r             rescan                                        
-  .             this project                                y             adopt                                         
-  @             profiles                                    n             keep local                                    
-  p             pin                                         a             adopt all                                     
-  t             tag                                         x             skip remaining                                
-  x             trash                                       h/←           prev question                                 
-  u             undo trash                                  l/→           next question                                 
-  o             recent/cost                                 esc           back / stop the scan                          
-  r             rescan                                                                                                  
-  ←/→           backend                                   reader (v on a session)                                       
-                                                            ↑/↓ or k/j      scroll                                      
-stats                                                       pgup/pgdn       page                                        
-  ←/→           range                                       ctrl+u/ctrl+d   half page                                   
-  r             refresh                                     { / }           previous / next prompt of yours             
-                                                            [ / ]           previous / next message                     
-manage                                                      / then n/N      find as you type, next/prev                 
-  ↑/↓           move                                        space           show more of what the cursor is on          
-  ←/→           tabs                                        t               detail: normal, full, brief                 
-  space         enable/disable                              b               prompt list on/off (wide terminals)         
-  enter         edit file                                   m               markdown on/off                             
+navigation                                                sync                                                          
+  tab / shift+tab  next / prev screen                       enter/s       apply sync                                    
+  1-5              jump to a screen                         r             rescan                                        
+  ctrl+←/→         cycle screens — works while typing       y             adopt                                         
+  ←/→ or h/l       move between tabs inside a screen        n             keep local                                    
+  ↑/↓ or k/j       move in a list                           a             adopt all                                     
+  enter / esc      act / back out                           x             skip remaining                                
+  ?                this help                                h/←           prev question                                 
+  q / ctrl+c       quit                                     l/→           next question                                 
+                                                            esc           back / stop the scan                          
+sessions                                                                                                                
+  enter         resume                                    loop                                                          
+  v             whole chat                                  ↑/↓           move                                          
+  shift+↑/↓     scroll the chat                             n             new loop                                      
+  c             continue in…                                enter         details                                       
+  f             fork in new tab                             x             stop                                          
+  e             export md                                   r             resume                                        
+  /             search                                      esc           back                                          
+  .             this project                                                                                            
+  @             profiles                                  reader (v on a session)                                       
+  p             pin                                         ↑/↓ or k/j      scroll                                      
+  t             tag                                         pgup/pgdn       page                                        
+  x             trash                                       ctrl+u/ctrl+d   half page                                   
+  u             undo trash                                  { / }           previous / next prompt of yours             
+  o             recent/cost                                 [ / ]           previous / next message                     
+  r             rescan                                      / then n/N      find as you type, next/prev                 
+  ←/→           backend                                     space           show more of what the cursor is on          
+                                                            t               detail: normal, full, brief                 
+stats                                                       b               prompt list on/off (wide terminals)         
+  ←/→           range                                       m               markdown on/off                             
+  r             refresh                                     r               reload (a live session follows by itself)   
+                                                            J / K           next / previous session                     
+manage                                                      y               copy the message to the clipboard           
+  ↑/↓           move                                        f / c           fork at message / continue elsewhere        
+  ←/→           tabs                                        e / enter       export markdown / resume                    
+  space         enable/disable                              click           go to a prompt or message, open a call      
+  enter         edit file                                                                                               
 ↑/↓ scroll · esc close

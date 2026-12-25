@@ -21,6 +21,7 @@ const (
 	ScreenStats
 	ScreenManage
 	ScreenSync
+	ScreenLoop
 	screenCount
 )
 
@@ -34,6 +35,8 @@ func (s ScreenID) Title() string {
 		return "manage"
 	case ScreenSync:
 		return "sync"
+	case ScreenLoop:
+		return "loop"
 	}
 	return ""
 }

@@ -16,9 +16,12 @@ import (
 func (a *Adapter) TaskCommand(o adapter.TaskOptions) (process.Spec, error) {
 	bin, _ := a.binary()
 	args := []string{"-p", "--output-format", "stream-json", "--verbose", "--permission-prompts", "none"}
-	if o.Write {
+	switch o.Access {
+	case adapter.Full:
+		args = append(args, "--dangerously-skip-permissions")
+	case adapter.Write:
 		args = append(args, "--permission-mode", "acceptEdits")
-	} else {
+	default:
 		args = append(args, "--tools", "Read,Grep,Glob", "--strict-mcp-config")
 	}
 	if o.SessionID != "" {

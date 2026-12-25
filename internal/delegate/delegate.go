@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package delegate runs one task in another CLI, headless, and returns its
-// answer. `swrm ask` and the A2A server are its two callers.
+// answer. `swrm ask`, the A2A server and `swrm loop` are its callers.
 package delegate
 
 import (
@@ -49,7 +49,7 @@ type Task struct {
 	SessionID string
 	Session   *adapter.Session
 	Prompt    string
-	Write     bool
+	Access    adapter.Access
 	Timeout   time.Duration
 }
 
@@ -59,6 +59,30 @@ type Result struct {
 	Variant   string
 	SessionID string
 	Text      string
+}
+
+// AccessFor is the access of a task that may write, or may only read.
+func AccessFor(write bool) adapter.Access {
+	if write {
+		return adapter.Write
+	}
+	return adapter.ReadOnly
+}
+
+// CanTake is an error for a CLI that takes no tasks with this access.
+func CanTake(a adapter.Adapter, access adapter.Access) error {
+	err := adapter.ErrNotSupported
+	if runner, ok := a.(adapter.TaskRunner); ok {
+		_, err = runner.TaskCommand(adapter.TaskOptions{Access: access, Env: os.Environ()})
+	}
+	if errors.Is(err, adapter.ErrNotSupported) {
+		return cannotTake(a, err)
+	}
+	return nil
+}
+
+func cannotTake(a adapter.Adapter, err error) error {
+	return fmt.Errorf("%s cannot take a task like this: %w", a.Info().DisplayName, err)
 }
 
 // Run runs t and calls note for warnings and tool for each tool call as it
@@ -80,7 +104,7 @@ func Run(ctx context.Context, t Task, note func(string), tool func(adapter.ToolC
 	}
 	runner, ok := a.(adapter.TaskRunner)
 	if !ok {
-		return Result{}, fmt.Errorf("%s cannot take a task: %w", a.Info().DisplayName, adapter.ErrNotSupported)
+		return Result{}, cannotTake(a, adapter.ErrNotSupported)
 	}
 	dir, err := filepath.Abs(t.Dir)
 	if err != nil {
@@ -108,18 +132,22 @@ func Run(ctx context.Context, t Task, note func(string), tool func(adapter.ToolC
 	env = process.MergeEnv(env, []string{DepthEnv + "=" + strconv.Itoa(depth+1)})
 
 	res := Result{CLI: t.CLI, Variant: name, SessionID: t.SessionID}
-	spec, err := runner.TaskCommand(adapter.TaskOptions{Dir: dir, SessionID: t.SessionID, Write: t.Write, Env: env})
+	spec, err := runner.TaskCommand(adapter.TaskOptions{Dir: dir, SessionID: t.SessionID, Access: t.Access, Env: env})
+	if errors.Is(err, adapter.ErrNotSupported) {
+		return Result{}, cannotTake(a, err)
+	}
 	if err != nil {
 		return Result{}, err
 	}
-	if t.Write {
-		release, err := lockDir(dir)
+	// A loop holds its folders itself: its agents may share one.
+	if t.Access == adapter.Write {
+		release, err := LockDir(dir)
 		if err != nil {
 			return Result{}, err
 		}
 		defer release()
 	}
-	err = run(ctx, a, runner, spec, env, t.Prompt, &res, tool)
+	err = run(ctx, a, runner, spec, env, t, &res, tool)
 	if errors.Is(err, context.DeadlineExceeded) {
 		err = fmt.Errorf("%s did not finish within %s", a.Info().DisplayName, t.Timeout)
 	}
@@ -158,22 +186,22 @@ func taskEnv(ctx context.Context, t Task, dir string, note func(string)) (env []
 	return env, v.Name, nil
 }
 
-// lockDir lets one writing task at a time into a folder.
-func lockDir(dir string) (func(), error) {
+// LockDir lets one writing task, or one loop, at a time into a folder.
+func LockDir(dir string) (func(), error) {
 	sum := sha256.Sum256([]byte(config.RealPathKey(dir)))
 	now, cancel := context.WithCancel(context.Background())
 	cancel()
 	release, err := filelock.Acquire(now, filepath.Join(config.Home(), "state", "ask", hex.EncodeToString(sum[:8])+".lock"))
 	if errors.Is(err, context.Canceled) {
-		return nil, fmt.Errorf("another writing task is running in %s; wait for it or use another worktree", dir)
+		return nil, fmt.Errorf("another writing task or loop is running in %s; wait for it or use another worktree", dir)
 	}
 	return release, err
 }
 
-func run(ctx context.Context, a adapter.Adapter, runner adapter.TaskRunner, spec process.Spec, env []string, prompt string, res *Result, tool func(adapter.ToolCall)) error {
+func run(ctx context.Context, a adapter.Adapter, runner adapter.TaskRunner, spec process.Spec, env []string, t Task, res *Result, tool func(adapter.ToolCall)) error {
 	cmd := exec.CommandContext(ctx, spec.Cmd, spec.Args...)
 	cmd.Dir, cmd.Env = spec.Dir, env
-	cmd.Stdin = strings.NewReader(prompt)
+	cmd.Stdin = strings.NewReader(t.Prompt)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = stopGrace
@@ -206,6 +234,10 @@ func run(ctx context.Context, a adapter.Adapter, runner adapter.TaskRunner, spec
 		return ctx.Err()
 	}
 	stdout.flush()
+	// Servers and watchers a round leaves behind would pile up over a night.
+	if t.Access == adapter.Full && cmd.Process != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
 	// The CLI exited 0 and only a grandchild still held its output.
 	if errors.Is(err, exec.ErrWaitDelay) {
 		err = nil

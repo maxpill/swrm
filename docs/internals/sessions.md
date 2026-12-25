@@ -365,7 +365,7 @@ Pressing `enter` on a running session focuses its tab (`terminaltab.Focus`, by t
 
 ## Race worktrees
 
-A race never touches the user's checkout except to stage a pick.
+A race never touches the user's checkout except to stage a pick. A [loop](loop.md) with worktrees is a race too, under the same id.
 
 - Worktrees are in `<config>/race/<id>/<agent>`, on branch `race/<id>/<agent>`. Records are in `state/race/<id>.json`.
 - A cleaned race keeps its record. The record ties its sessions to the repository. `race.Worktrees` reads these records, and blame uses them.

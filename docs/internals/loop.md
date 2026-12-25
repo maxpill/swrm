@@ -1,0 +1,57 @@
+<!--
+Copyright (c) 2026 Max Pilzys, https://github.com/maxpill
+SPDX-License-Identifier: MIT
+-->
+
+# Loops
+
+`internal/loop` repeats one prompt in several agents. `cmd/swrm/loop_cmd.go` and `internal/tui/loop*.go` are its two front ends. A round is one `delegate.Run` with `adapter.Full` ([tasks](tasks-a2a.md)).
+
+## The process
+
+- `loop.Start` writes the loop down and starts `swrm loop run <id>` in a session of its own (`Setsid`). It returns once that process has written its pid. Nothing restarts it after a reboot; `resume` does.
+- `Start` and `Resume` refuse to run inside a task (`delegate.Depth`), so an agent cannot start agents that nobody watches.
+- macOS keeps the folder access of a loop whose terminal was closed. This was checked with Terminal.app and a folder on the Desktop.
+- One goroutine per agent runs its rounds. A panic in one round fails that round only.
+- SIGTERM ends the running rounds and is not a failure (`StoppedRound`). SIGUSR1 lets them finish. `Stop` returns when the lock is free.
+- `caffeinate -i -s -w <pid>` watches the loop's process, so it ends with it, also after a crash.
+
+## State
+
+Everything is in `state/loop/<id>/`, private to the user, because it holds the prompt and the answers.
+
+| File           | What it holds                                                                     |
+| -------------- | --------------------------------------------------------------------------------- |
+| `loop.json`    | what was asked for                                                                |
+| `status.json`  | what each agent does now, written atomically, at most once a second for tool calls |
+| `rounds.jsonl` | every finished round                                                              |
+| `log`          | warnings and errors of the process                                                |
+| `lock`         | held while the loop runs                                                          |
+
+- The lock says whether a loop runs, never the pid: a pid is reused. `Load` asks for the lock before it reads the status, so a loop that ends in between is never shown as cut off.
+- A loop without the lock and without an end is cut off (`Interrupted`).
+- A line in `rounds.jsonl` starts with its newline. A line that a crash cut short then spoils only itself.
+
+## Folders
+
+- Two agents or more in a repository get worktrees from `race.Start`, and the loop takes the race's id. So `race show`, `diff`, `pick` and `clean` work on it. `pick` and `clean` refuse while the loop runs (`loop.OfRace`).
+- In a shared folder the loop holds `delegate.LockDir` for its whole life. A round with full access takes no lock of its own, because the agents share the folder on purpose.
+
+## Rounds
+
+- Time is the clock on the wall. Go's timers stand still while the Mac sleeps, so `wait` sleeps at most `tick` and asks again.
+- `until` is checked between rounds. A running round is never cut by it.
+- The plan is read before each round (`account.UsageFor`), and read fresh after a wait or a failure. From `planStop` (95%) the agent waits for the reset: a round begun closer to the limit could finish on paid credits. An unknown plan runs.
+- A profile the user named is pinned. Only an agent without one falls back to the `failover` list.
+- A failed round and a round under `quickRound` (30 s) lengthen the pause, from `pauseFirst` to `pauseMost`. A round that did work resets it.
+- A round that failed before its conversation began counts as failed, but not towards `--rounds`.
+- With `--same-chat`, two failures in a row give up on the conversation, as does a change of profile.
+- The user's text comes first in the prompt, because the first words name the session. The note about the loop follows it.
+
+## The screen
+
+- `loopScreen` reads the state every `loopEvery` (2 s) in one chain of commands. A read that was replaced is dropped by its `gen`.
+- Starting goes through `bgSync.settled` and `track`: on a settled config, and leaving swrm waits for it. Half a start would leave worktrees behind.
+- The form has a row for each profile. The one a direct launch here would pick is sent without a name, so its failover applies (`launchedHere`).
+- A start that fails, or a warning answered with no, comes back to the form as it was. A cancelled form keeps its prompt.
+- Tests replace `startLoop`. The real one runs the current executable, which in a test is the test itself.

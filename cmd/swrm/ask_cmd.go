@@ -172,7 +172,7 @@ func runAsk(args []string) error {
 }
 
 func askLocal(ctx context.Context, o askOptions) (text, key string, err error) {
-	t := delegate.Task{Prompt: o.Prompt, Write: o.Write, Timeout: o.Timeout, Dir: o.Dir}
+	t := delegate.Task{Prompt: o.Prompt, Access: delegate.AccessFor(o.Write), Timeout: o.Timeout, Dir: o.Dir}
 	if o.Continue != "" {
 		if t.Session, err = findSession(ctx, o.Continue); err != nil {
 			return "", "", err

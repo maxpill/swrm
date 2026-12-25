@@ -35,6 +35,7 @@ A change is done when tests, vet and lint pass and you have seen the changed com
 | [memory](docs/internals/memory.md)                                    | personal memory in `store`                                          |
 | [guard](docs/internals/guard.md)                                      | `store/hooks`, `hookruntime`                                        |
 | [tasks and A2A](docs/internals/tasks-a2a.md)                          | `delegate`, `a2a`                                                   |
+| [loops](docs/internals/loop.md)                                       | `loop`                                                              |
 | [config bundles](docs/internals/config-bundle.md)                     | `configbundle`, `redact`                                            |
 | [terminal UI](docs/internals/tui.md)                                  | `tui`, `chromalexers`                                               |
 | [testing](docs/internals/testing.md)                                  | `testenv`, `e2e`, `adapter/conformance`                             |
@@ -89,6 +90,7 @@ A change is done when tests, vet and lint pass and you have seen the changed com
 - **Address a turn by `Message.Anchor`,** never by its index. ([sessions](docs/internals/sessions.md))
 - **Bump the cache version** when a field changes shape or starts to be filled. `Cache.Meta` (pins, tags, trash) is user data and is migrated, never dropped. ([sessions](docs/internals/sessions.md))
 - **A read-only task is held by the CLI's own flags,** not by asking the model. ([tasks and A2A](docs/internals/tasks-a2a.md))
+- **Only `swrm loop` skips permission prompts,** and the guard's hooks still run there. `ask` and A2A never get a bypass flag. ([tasks and A2A](docs/internals/tasks-a2a.md))
 
 ### Dependencies
 

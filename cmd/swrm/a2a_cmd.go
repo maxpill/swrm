@@ -14,6 +14,7 @@ import (
 
 	"github.com/maxpill/swrm/internal/a2a"
 	"github.com/maxpill/swrm/internal/adapter"
+	"github.com/maxpill/swrm/internal/delegate"
 )
 
 const a2aUsage = "swrm a2a serve <cli>[@profile] --dir D [--write] [--port 7420] [--timeout 20m]"
@@ -86,8 +87,8 @@ func runA2A(args []string) error {
 		return err
 	}
 	a, _ := adapter.ByID(target.CLI)
-	if _, ok := a.(adapter.TaskRunner); !ok {
-		return fmt.Errorf("%s cannot take a task: %w", a.Info().DisplayName, adapter.ErrNotSupported)
+	if err := delegate.CanTake(a, delegate.AccessFor(o.Write)); err != nil {
+		return err
 	}
 	dir, err := filepath.Abs(o.Dir)
 	if err != nil {

@@ -5,11 +5,25 @@ package adapter
 
 import "github.com/maxpill/swrm/internal/process"
 
+// Access is what a task may do.
+type Access int
+
+const (
+	// ReadOnly is held by the CLI's own enforcement, never by an instruction
+	// to the model.
+	ReadOnly Access = iota
+	// Write lets the agent change files in the folder.
+	Write
+	// Full also answers every permission prompt with yes. Only a loop, which a
+	// person starts, asks for it; swrm's guard hook still judges each command.
+	Full
+)
+
 // TaskOptions is one delegated turn. Env is the launch env the command will run in.
 type TaskOptions struct {
 	Dir       string
 	SessionID string
-	Write     bool
+	Access    Access
 	Env       []string
 }
 
@@ -26,8 +40,8 @@ type TaskEvent struct {
 }
 
 // TaskRunner runs one turn headless and keeps its session, so it can be
-// continued. The prompt goes on stdin. Without Write the CLI must be held to
-// reading by its own enforcement, never by an instruction to the model.
+// continued. The prompt goes on stdin. TaskCommand returns ErrNotSupported for an
+// access the CLI cannot be held to.
 type TaskRunner interface {
 	TaskCommand(o TaskOptions) (process.Spec, error)
 	ParseTaskEvent(line []byte) TaskEvent

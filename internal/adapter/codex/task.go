@@ -23,15 +23,18 @@ import (
 // or app run outside it, so reading ignores the user's config and rules.
 func (a *Adapter) TaskCommand(o adapter.TaskOptions) (process.Spec, error) {
 	bin, _ := a.binary()
-	args := []string{"exec", "--json", "--skip-git-repo-check", "-c", `approval_policy="never"`}
-	if o.Write {
-		args = append(args, "--sandbox", "workspace-write")
-	} else {
+	args := []string{"exec", "--json", "--skip-git-repo-check"}
+	switch o.Access {
+	case adapter.Full:
+		args = append(args, "--dangerously-bypass-approvals-and-sandbox")
+	case adapter.Write:
+		args = append(args, "-c", `approval_policy="never"`, "--sandbox", "workspace-write")
+	default:
 		model, err := a.taskModel(o.Env)
 		if err != nil {
 			return process.Spec{}, err
 		}
-		args = append(args, "--sandbox", "read-only", "--ignore-user-config", "--ignore-rules", "--disable", "plugins", "--disable", "apps")
+		args = append(args, "-c", `approval_policy="never"`, "--sandbox", "read-only", "--ignore-user-config", "--ignore-rules", "--disable", "plugins", "--disable", "apps")
 		args = append(args, model...)
 	}
 	if o.SessionID != "" {

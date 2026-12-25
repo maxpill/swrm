@@ -114,7 +114,7 @@ func newGlobalKeys() globalKeys {
 	return globalKeys{
 		Help:   key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "keys")),
 		Quit:   key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
-		Screen: key.NewBinding(key.WithKeys("1", "2", "3", "4"), key.WithHelp("1-4", "screens")),
+		Screen: key.NewBinding(key.WithKeys("1", "2", "3", "4", "5"), key.WithHelp("1-5", "screens")),
 		Next:   key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "next screen")),
 		Prev:   key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("shift+tab", "prev screen")),
 		// ctrl+arrows work even while a text field has focus. Without them
@@ -200,6 +200,7 @@ func newRoot(opts Options) *root {
 	r.screens[ScreenStats] = newStatsScreen(t)
 	r.screens[ScreenManage] = newManageScreen(t)
 	r.screens[ScreenSync] = newSyncScreen(t)
+	r.screens[ScreenLoop] = newLoopScreen(t)
 	if sync, ok := r.screens[ScreenSync].(*syncScreen); ok {
 		sync.registry = reg
 	}
@@ -213,6 +214,9 @@ func newRoot(opts Options) *root {
 	}
 	if s, ok := r.screens[ScreenSessions].(*sessionsScreen); ok {
 		s.bg = r.bg
+	}
+	if s, ok := r.screens[ScreenLoop].(*loopScreen); ok {
+		s.registry, s.bg = reg, r.bg
 	}
 	return r
 }

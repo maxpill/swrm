@@ -172,12 +172,12 @@ func (blocker) Check(context.Context, []string) guard.Result {
 
 func TestOneWritingTaskPerFolder(t *testing.T) {
 	task := fakeClaude(t, answer)
-	task.Write = true
+	task.Access = adapter.Write
 	link := filepath.Join(t.TempDir(), "link")
 	if err := os.Symlink(task.Dir, link); err != nil {
 		t.Fatal(err)
 	}
-	release, err := lockDir(link)
+	release, err := LockDir(link)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,12 +185,36 @@ func TestOneWritingTaskPerFolder(t *testing.T) {
 		t.Errorf("two writers in one folder: %v", err)
 	}
 	reader := task
-	reader.Write = false
+	reader.Access = adapter.ReadOnly
 	if _, err := Run(t.Context(), reader, quiet, noTool); err != nil {
 		t.Errorf("a reader was held up: %v", err)
+	}
+	round := task
+	round.Access = adapter.Full
+	if _, err := Run(t.Context(), round, quiet, noTool); err != nil {
+		t.Errorf("a round was held up by the lock of its own loop: %v", err)
 	}
 	release()
 	if _, err := Run(t.Context(), task, quiet, noTool); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestARoundLeavesNoProcessBehind(t *testing.T) {
+	task := fakeClaude(t, `sleep 60 >/dev/null 2>&1 & echo $! > child; `+answer)
+	task.Access = adapter.Full
+	if _, err := Run(t.Context(), task, quiet, noTool); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(task.Dir, "child"))
+	pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; alive(pid); i++ {
+		if i == 40 {
+			t.Fatal("a child outlived its round")
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }

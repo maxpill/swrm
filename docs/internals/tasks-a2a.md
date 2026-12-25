@@ -17,7 +17,22 @@ Tasks and the A2A server are owned by `internal/delegate` (`delegate.Run`) and `
 - Codex: `--sandbox read-only` alone does not hold. `approvals_reviewer = "auto_review"` approved a write outside the sandbox. An allow rule in `rules/` (`/bin/zsh -df -c`) ran outside it under `approval_policy="never"`. MCP servers also run outside it, and `-c mcp_servers={}` removes none of them.
 - So a read-only Codex task passes `--ignore-user-config --ignore-rules --disable plugins --disable apps`. It carries over only `model` and `model_reasoning_effort`.
 - A custom `model_provider` is an error in a read-only task, because the task cannot load it. Such a task runs only with `--write`.
-- Never add a bypass flag.
+
+## Access
+
+`adapter.Access` says what a task may do. `delegate.CanTake` refuses a CLI that has no switches for it.
+
+| Access     | Who asks for it                  | How it is held                                              |
+| ---------- | -------------------------------- | ----------------------------------------------------------- |
+| `ReadOnly` | `ask`, `a2a serve`               | the CLI's own flags                                         |
+| `Write`    | the same with `--write`          | edits in the folder, no question asked, no bypass           |
+| `Full`     | only [`swrm loop`](loop.md)      | nothing but the guard: the CLI's own flag that skips every permission prompt |
+
+- `ask` and the A2A server never get a bypass flag. `conformance.Task` fails when one appears outside `Full`.
+- The hooks run in `Full` too. That was checked on real turns of Claude Code and Codex; OpenCode's `--auto` still refuses what its permission map denies.
+- OpenCode takes only `Full`, from version 2. It has no switch that holds a turn to reading or to one folder. `--standalone` keeps the turn off the shared background server, which would outlive it.
+- agy gets `--no-server` in `Full` for the same reason. Its two flags come from `agy --help`; no real turn with them has been recorded yet.
+- A `Full` turn takes no folder lock, because a loop holds it. What the turn leaves running in its process group is killed when it ends.
 
 ## Reading is not secrecy
 

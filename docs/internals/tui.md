@@ -222,7 +222,7 @@ Focus:
 
 - `Capturing()` tells the root that a text field has focus. If it is wrong, `q` quits while the user types, or plain keys stop working.
 - `ctrl+←/→` ignores `Capturing()`. It is the only way off a screen whose text input captures every key.
-- A modal that binds plain keys counts as capturing. This covers the export, handoff and account pickers and every y/n confirm. Otherwise the root takes `q` and `1`–`4` before the modal sees them.
+- A modal that binds plain keys counts as capturing. This covers the export, handoff and account pickers and every y/n confirm. Otherwise the root takes `q` and `1`–`5` before the modal sees them.
 
 Messages:
 
@@ -247,6 +247,9 @@ A form saves what it shows, and it survives a failed save.
 
 - `textField` (`form.go`) sets `CharLimit` to 0. `SetValue` silently cut long env lists and args, and the save then stored the cut value.
 - An untouched field saves verbatim (`formField.stored`). Input cannot hold a newline or tab. A quote inside an MCP argument does not survive the `store.JoinArgs` round trip.
+- `areaField` is a text of many lines. It keeps `enter`, and `↑/↓` leave it only from its first and last line. `countField` is a number.
+- Text that arrives in one message is marked as pasted (`form.Update`). Otherwise the word "down", typed fast, moves to the next field.
+- `form.fit` scrolls the fields in a short terminal and keeps the focused one and the error in view.
 - `opened` is the input's value when the form opened. It is used to tell whether the field was edited.
 - `submitForm` keeps the submitted form (`inFlight`). A failed `manageMutatedMsg` reopens it with the error.
 - A failed sync report stays on Manage after the reload it triggers. The done view of the Sync screen shows the run's Notes.

@@ -1,0 +1,20 @@
+  ● find-one-slow-test           24 rounds, 1 failed  3h  │ read-the-docs                                               
+❯ ! read-the-docs                 cut off · 2 rounds  1d  │ cut off, started Thu 10:00                                  
+  ○ tidy                                     1 round  2d  │ ~/docs                                                      
+                                                          │                                                             
+                                                          │ Read the docs                                               
+                                                          │                                                             
+                                                          │ ! codex  2 ok                                               
+                                                          │     cut off                                                 
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             

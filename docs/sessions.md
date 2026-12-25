@@ -19,6 +19,7 @@ SPDX-License-Identifier: MIT
 | `2` | stats    | cost and tokens                                                               |
 | `3` | manage   | CLIs and profiles, skills, MCP servers, guard rules, memory, commands, agents |
 | `4` | sync     | review what each CLI has that the store lacks, then sync                      |
+| `5` | loop     | repeat a prompt in several agents, unattended ([loop](loop.md))               |
 
 `tab` and `shift+tab` move between screens, `←/→` between the tabs inside one, and `↑/↓` in a list. `enter` acts, `esc` goes back, and `?` shows every key.
 

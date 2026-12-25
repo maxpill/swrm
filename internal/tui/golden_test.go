@@ -446,6 +446,12 @@ func TestFooterStaysShort(t *testing.T) {
 	if n := len(s.Keys()) + 1; n > most {
 		t.Errorf("sessions: %d keys", n)
 	}
+	l := fixtureLoopScreen(t, wideWidth)
+	for _, open := range []bool{true, false} {
+		if l.open = open; len(l.Keys())+1 > most {
+			t.Errorf("loop, details %v: %d keys", open, len(l.Keys())+1)
+		}
+	}
 	s = openTestReader(t, readerFixtureMessages())
 	if keys := s.Keys(); len(keys) > most || keys[len(keys)-1].Help().Key != "?" {
 		t.Errorf("reader: %d keys, the last %q", len(keys), keys[len(keys)-1].Help().Key)

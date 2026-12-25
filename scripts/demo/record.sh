@@ -40,6 +40,7 @@ ENV
   held=
   for _ in 1 2 3; do sleep 900 & held="$held $!"; done
   "$demo/lib/seed" live "$demo" $held
+  "$demo/lib/seed" loop "$demo" & held="$held $!"
   vhs "scripts/demo/tapes/$tape.tape"
   kill $held && held=
   chmod -R u+w "$demo" && rm -rf "$demo"

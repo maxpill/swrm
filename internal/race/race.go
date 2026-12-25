@@ -223,12 +223,13 @@ func Start(ctx context.Context, dir, task, test, base string, agents []Agent) (R
 		return Race{}, err
 	}
 	r := Race{ID: id, Task: task, Repo: roots[0], Base: commit, Test: test, Started: time.Now()}
-	for _, a := range agents {
-		n := 1
-		for name := a.Name; slices.ContainsFunc(r.Agents, func(o Agent) bool { return strings.EqualFold(o.Name, a.Name) }); {
-			n++
-			a.Name = name + "-" + strconv.Itoa(n)
-		}
+	names := make([]string, len(agents))
+	for i, a := range agents {
+		names[i] = a.Name
+	}
+	for i, name := range Unique(names) {
+		a := agents[i]
+		a.Name = name
 		a.Worktree, a.Branch = filepath.Join(home, id, a.Name), "race/"+id+"/"+a.Name
 		r.Agents = append(r.Agents, a)
 	}
@@ -253,8 +254,21 @@ func Start(ctx context.Context, dir, task, test, base string, agents []Agent) (R
 	return r, save(r)
 }
 
-// freeID names a race after the first words of its task.
-func freeID(ctx context.Context, repo, task string) (string, error) {
+// Unique numbers the names that repeat: claude, claude-2, claude-3.
+func Unique(names []string) []string {
+	out := make([]string, 0, len(names))
+	for _, base := range names {
+		name := base
+		for n := 2; slices.ContainsFunc(out, func(o string) bool { return strings.EqualFold(o, name) }); n++ {
+			name = base + "-" + strconv.Itoa(n)
+		}
+		out = append(out, name)
+	}
+	return out
+}
+
+// Slug is the first words of a task as a name, "" when it has none.
+func Slug(task string) string {
 	words := strings.FieldsFunc(search.Fold(task), func(c rune) bool { return (c < 'a' || c > 'z') && (c < '0' || c > '9') })
 	name := ""
 	for _, w := range words[:min(3, len(words))] {
@@ -263,7 +277,12 @@ func freeID(ctx context.Context, repo, task string) (string, error) {
 		}
 		name = strings.TrimPrefix(name+"-"+w, "-")
 	}
-	name = cmp.Or(name, "race")
+	return name
+}
+
+// freeID names a race after the first words of its task.
+func freeID(ctx context.Context, repo, task string) (string, error) {
+	name := cmp.Or(Slug(task), "race")
 	for n := 1; ; n++ {
 		id := name
 		if n > 1 {

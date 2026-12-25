@@ -68,6 +68,7 @@ swrm does not write to a CLI's config until you run a sync. `swrm sync --dry-run
 - **One guard for every agent.** Rules such as "never `rm -rf /`" and "ask before a force push" apply in each CLI. → [Guard](docs/guard.md)
 - **Profiles.** Keep a work and a personal account, or run a CLI against another provider. → [Profiles](docs/profiles.md)
 - **Agents working together.** Ask one agent from another, or give the same task to several and pick the best result. → [Ask](docs/ask.md), [Race and blame](docs/race-and-blame.md)
+- **Work through the night.** Repeat one prompt in as many agents as you like, with every permission prompt answered, until the time you set. → [Loop](docs/loop.md)
 - **Cost and search across all of them.** → [Search and stats](docs/search-and-stats.md)
 
 <table>
@@ -108,6 +109,7 @@ swrm does not write to a CLI's config until you run a sync. `swrm sync --dry-run
 | Receive a handoff                       | as history  | as history | as history | as a prompt | as a prompt    |
 | Live state: working, needs you, done    | ✓           | ✓     | –              | –           | –              |
 | Answer `swrm ask`                       | ✓           | ✓     | –              | ✓           | –              |
+| Run in a `swrm loop`                    | ✓           | ✓     | ✓              | ✓           | –              |
 | Sync MCP servers                        | ✓           | ✓     | ✓              | ✓           | ✓              |
 | Sync skills, instructions, commands, subagents, default model | ✓ | ✓ | ✓         | ✓           | –              |
 | Guard                                   | hook        | hook  | permission map | hook        | –              |
@@ -134,6 +136,7 @@ A dash means the CLI offers no reliable way to do it. swrm then says so instead 
 | [Guard](docs/guard.md)                       | command rules and their limits                        |
 | [Ask](docs/ask.md)                           | one agent asking another; A2A                         |
 | [Race and blame](docs/race-and-blame.md)     | one task for several agents; who wrote a line         |
+| [Loop](docs/loop.md)                         | one prompt in several agents, all night               |
 | [Search and stats](docs/search-and-stats.md) | the query syntax, cost and budgets                    |
 | [Configuration](docs/configuration.md)       | files, environment variables, moving to a new machine |
 

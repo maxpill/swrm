@@ -181,7 +181,7 @@ func (e *executor) Execute(ctx context.Context, ec *a2asrv.ExecutorContext) iter
 			defer close(calls)
 			res, runErr = delegate.Run(ctx, delegate.Task{
 				CLI: e.cfg.CLI, Variant: c.variant, Dir: e.cfg.Dir, SessionID: c.sessionID,
-				Prompt: prompt, Write: e.cfg.Write, Timeout: e.cfg.Timeout,
+				Prompt: prompt, Access: delegate.AccessFor(e.cfg.Write), Timeout: e.cfg.Timeout,
 			}, e.cfg.Log, func(tc adapter.ToolCall) {
 				select {
 				case calls <- strings.TrimSpace(tc.Name + " " + tc.Summary):

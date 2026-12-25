@@ -42,7 +42,7 @@ func TestReadOnlyTaskLeavesTheUsersConfigAndKeepsTheModel(t *testing.T) {
 	if _, err := a.TaskCommand(opts); err == nil || !strings.Contains(err.Error(), "azure") {
 		t.Errorf("a provider the task would not load was dropped in silence: %v", err)
 	}
-	opts.Write = true
+	opts.Access = adapter.Write
 	if spec, err := a.TaskCommand(opts); err != nil || slices.Contains(spec.Args, "--ignore-user-config") {
 		t.Errorf("a writing task: %q %v", spec.Args, err)
 	}

@@ -7,6 +7,16 @@ SPDX-License-Identifier: MIT
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor version can change commands and file formats.
 
+## [Unreleased]
+
+### Added
+
+- `swrm loop` and the loop screen (`5`): one prompt repeated in any number of agents of Claude Code, Codex, Antigravity and OpenCode 2, unattended. It answers every permission prompt with yes, keeps the guard on, waits for the plan to reset, keeps the Mac awake and goes on after the terminal closes.
+
+### Fixed
+
+- A word such as "down" typed fast into a form was taken for the arrow key.
+
 ## [0.3.0] - 2026-12-25
 
 The first public release.

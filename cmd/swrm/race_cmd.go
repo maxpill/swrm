@@ -22,6 +22,7 @@ import (
 	"github.com/maxpill/swrm/internal/guard"
 	"github.com/maxpill/swrm/internal/launch"
 	"github.com/maxpill/swrm/internal/live"
+	"github.com/maxpill/swrm/internal/loop"
 	"github.com/maxpill/swrm/internal/process"
 	"github.com/maxpill/swrm/internal/race"
 	"github.com/maxpill/swrm/internal/session"
@@ -482,6 +483,9 @@ func racePick(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	if id, ok := loop.OfRace(r.ID); ok && !set["--force"] {
+		return fmt.Errorf("loop %s still works there — `swrm loop stop %s`, or --force picks what it has so far", id, id)
+	}
 	if !set["--force"] {
 		busy, err := raceOpen(ctx, r, a.Name)
 		if err != nil {
@@ -510,6 +514,9 @@ func raceClean(ctx context.Context, args []string) error {
 	r, err := openRace(pos[0])
 	if err != nil {
 		return err
+	}
+	if id, ok := loop.OfRace(r.ID); ok {
+		return fmt.Errorf("loop %s still works there — `swrm loop stop %s` first", id, id)
 	}
 	open, err := raceOpen(ctx, r, "")
 	if err != nil && !set["--force"] {

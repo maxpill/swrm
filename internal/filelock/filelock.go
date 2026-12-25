@@ -42,3 +42,24 @@ func Acquire(ctx context.Context, path string) (func(), error) {
 	}
 	return func() { _ = f.Close() }, nil
 }
+
+// Held reports whether another process holds the lock on path. It asks with a
+// shared lock, so two that ask at once do not take each other for the holder.
+func Held(path string) (bool, error) {
+	f, err := os.Open(path)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = f.Close() }()
+	switch err := syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB); err {
+	case nil:
+		return false, nil
+	case syscall.EWOULDBLOCK:
+		return true, nil
+	default:
+		return false, err
+	}
+}

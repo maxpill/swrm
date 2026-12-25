@@ -98,6 +98,10 @@ func main() {
 		if err := runRace(args[1:]); err != nil {
 			fatal(err)
 		}
+	case "loop":
+		if err := runLoop(args[1:]); err != nil {
+			fatal(err)
+		}
 	case "live":
 		if err := runLive(args[1:]); err != nil {
 			fatal(err)

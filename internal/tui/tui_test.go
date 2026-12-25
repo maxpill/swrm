@@ -63,6 +63,8 @@ func keyMsg(s string) tea.KeyMsg {
 		return tea.KeyMsg{Type: tea.KeyShiftUp}
 	case "shift+down":
 		return tea.KeyMsg{Type: tea.KeyShiftDown}
+	case "ctrl+s":
+		return tea.KeyMsg{Type: tea.KeyCtrlS}
 	case "ctrl+u":
 		return tea.KeyMsg{Type: tea.KeyCtrlU}
 	case "ctrl+d":
@@ -156,7 +158,7 @@ func TestNumberKeysSwitchScreens(t *testing.T) {
 		key  string
 		want ScreenID
 	}{
-		{"2", ScreenStats}, {"3", ScreenManage}, {"4", ScreenSync},
+		{"2", ScreenStats}, {"3", ScreenManage}, {"4", ScreenSync}, {"5", ScreenLoop},
 		{"1", ScreenSessions},
 	} {
 		press(t, r, tc.key)
@@ -236,13 +238,13 @@ func TestHelpScrollsAndClosesOnEsc(t *testing.T) {
 // a text field has focus — there tab means something to the screen.
 func TestTabCyclesScreens(t *testing.T) {
 	r := newTestRoot(t)
-	for _, want := range []ScreenID{ScreenStats, ScreenManage, ScreenSync, ScreenSessions} {
+	for _, want := range []ScreenID{ScreenStats, ScreenManage, ScreenSync, ScreenLoop, ScreenSessions} {
 		press(t, r, "tab")
 		if r.active != want {
 			t.Fatalf("tab → %v, want %v", r.active, want)
 		}
 	}
-	for _, want := range []ScreenID{ScreenSync, ScreenManage, ScreenStats, ScreenSessions} {
+	for _, want := range []ScreenID{ScreenLoop, ScreenSync, ScreenManage, ScreenStats, ScreenSessions} {
 		press(t, r, "shift+tab")
 		if r.active != want {
 			t.Fatalf("shift+tab → %v, want %v", r.active, want)

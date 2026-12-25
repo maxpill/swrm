@@ -26,3 +26,6 @@ Screenshot "docs/assets/profiles.png"
 Type "4"
 Sleep 3500ms
 Screenshot "docs/assets/sync.png"
+Type "5"
+Sleep 1500ms
+Screenshot "docs/assets/loop.png"

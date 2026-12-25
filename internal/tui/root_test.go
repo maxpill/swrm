@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/maxpill/swrm/internal/adapter"
+	"github.com/maxpill/swrm/internal/loop"
 	"github.com/maxpill/swrm/internal/store"
 )
 
@@ -87,6 +89,30 @@ func TestNoLineIsWiderThanTheTerminal(t *testing.T) {
 		"stats failed": {func(_ *testing.T, r *root) {
 			r.active = ScreenStats
 			r.screens[ScreenStats].(*statsScreen).err = fmt.Errorf("%s", long)
+		}, "THE-END"},
+		"loop": {func(_ *testing.T, r *root) {
+			r.active = ScreenLoop
+			s := r.screens[ScreenLoop].(*loopScreen)
+			s.now = func() time.Time { return fixtureTime }
+			loops := fixtureLoops()
+			loops[0].ID, loops[0].Dir, loops[0].Prompt, loops[0].Status.Agents[0].Note = long, long, long, long
+			s.applyRead(loopsMsg{gen: s.gen, loops: loops, of: long, rounds: []loop.Round{{Agent: "codex", N: 1, Answer: long}}})
+			s.err = long
+		}, "THE-END"},
+		"loop details": {func(_ *testing.T, r *root) {
+			r.active = ScreenLoop
+			s := r.screens[ScreenLoop].(*loopScreen)
+			loops := fixtureLoops()
+			loops[0].Prompt = long
+			s.applyRead(loopsMsg{gen: s.gen, loops: loops})
+			s.open = true
+		}, "THE-END"},
+		"loop form": {func(_ *testing.T, r *root) {
+			r.active = ScreenLoop
+			s := r.screens[ScreenLoop].(*loopScreen)
+			s.draft = long
+			s.Update(fixtureLoopForm())
+			s.form.err = long
 		}, "THE-END"},
 		"sync off": {func(_ *testing.T, r *root) { r.syncState, r.syncOffReason = syncOff, long }, ""},
 		"form": {func(_ *testing.T, r *root) {

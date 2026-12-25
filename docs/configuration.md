@@ -16,11 +16,11 @@ Everything swrm owns is in one folder: `~/.config/swrm`, or `$SWRM_HOME`, or `$X
 | `variants.toml`          | [profiles](profiles.md), their defaults and folder bindings               |
 | `accounts/`              | the config folders of account profiles, with their logins                 |
 | `ui.json`                | small preferences and the [monthly budget](search-and-stats.md)           |
-| `state/`                 | what the last sync wrote, backups, race records, the A2A token            |
+| `state/`                 | what the last sync wrote, backups, race and loop records, the A2A token   |
 | `cache/`                 | session list, search index, usage and prices; safe to delete, except `usage.gob` |
 | `trash/`                 | sessions you trashed                                                      |
 | `handoff/`               | transcripts written for a [handoff](handoff.md), kept for 30 days         |
-| `race/`                  | the worktrees of running [races](race-and-blame.md)                       |
+| `race/`                  | the worktrees of [races](race-and-blame.md) and [loops](loop.md)          |
 
 `cache/usage.gob` keeps the cost of conversations that a CLI has deleted since. That history cannot be rebuilt.
 

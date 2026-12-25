@@ -51,6 +51,21 @@ var helpSections = []section{
   swrm race clean <id> [--force] [--yes]
                                     remove the worktrees and branches; conversations stay
 `},
+		{names: []string{"loop"}, subs: []string{"list", "show", "stop", "resume"}, lines: `  swrm loop "<prompt>" <cli>[@profile][=N]… [--until 07:00|8h] [--rounds N] [--round-limit 1h]
+                                    repeat the prompt in N agents, unattended, every permission prompt answered
+                                    with yes (the guard still applies); it goes on after this terminal closes.
+                                    A prompt of - is read from stdin. Two agents or more get a git worktree each:
+                                    --here shares this folder, --worktrees always makes them
+      [--same-chat]                 one conversation per agent instead of a new one each round
+      [--until-done]                let an agent end its rounds when nothing is left to do
+      [--no-awake]                  let the Mac fall asleep
+  swrm loop list                    loops and what they do now
+  swrm loop show <id> [--json]      rounds, time, cost, changes and answers of each agent
+  swrm loop stop <id> [--after-round]
+                                    end it now, or once the running rounds are done
+  swrm loop resume <id> [--until 07:00|8h]
+                                    go on with a loop that ended or was cut off
+`},
 		{names: []string{"blame"}, lines: `  swrm blame <file>[:line[-line]] [--json]
                                     which conversation wrote each line: exact, likely (it stands in a shell
                                     command naming the file, or blanks differ) or near (a bare bracket, taken

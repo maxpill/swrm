@@ -18,9 +18,14 @@ const readOnlySettings = `{"permissions":{"deny":["command(*)","write_file(*)","
 func (a *Adapter) TaskCommand(o adapter.TaskOptions) (process.Spec, error) {
 	bin, _ := a.binary()
 	args := []string{"--output-format", "stream-json"}
-	if o.Write {
+	switch o.Access {
+	case adapter.Full:
+		// Without a server of its own the turn may start the shared one, which
+		// delegate would then stop with the turn's process group.
+		args = append(args, "--no-server", "--dangerously-skip-permissions")
+	case adapter.Write:
 		args = append(args, "--mode", "accept-edits")
-	} else {
+	default:
 		args = append(args, "--mode", "plan", "--settings", readOnlySettings)
 	}
 	if o.SessionID != "" {

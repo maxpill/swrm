@@ -28,6 +28,8 @@ swrm race clean <id>                # remove the worktrees and branches
 
 `pick` changes nothing when the result conflicts with your checkout. `clean` refuses while an agent still runs or holds work you did not take. The conversations stay in the session list.
 
+To give a task to several agents again and again, for a whole night, use a [loop](loop.md).
+
 ![A race from start to finish: the results with test outcomes, the pick, then blame on the changed file](assets/race.gif)
 
 ## Blame: who wrote this line

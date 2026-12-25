@@ -73,7 +73,7 @@ func (r *root) helpBody() string {
 	nav.WriteString(t.Title.Render("navigation") + "\n")
 	for _, l := range [][2]string{
 		{"tab / shift+tab", "next / prev screen"},
-		{"1-4", "jump to a screen"},
+		{"1-5", "jump to a screen"},
 		{"ctrl+←/→", "cycle screens — works while typing"},
 		{"←/→ or h/l", "move between tabs inside a screen"},
 		{"↑/↓ or k/j", "move in a list"},
@@ -140,6 +140,7 @@ func (r *root) helpBody() string {
 		{"swrm -", "resume the most recent session"},
 		{"swrm <cli>@<name>", "start as a profile"},
 		{"swrm sync", "sync the store with every CLI"},
+		{"swrm loop", "repeat a prompt in several agents"},
 		{"swrm doctor", "health check"},
 		{"swrm alias", "add the short `s` alias"},
 	} {

@@ -4,15 +4,20 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 )
 
 // fakeTask answers a headless turn in the event shapes the real CLIs print
 // (recorded in the adapters' testdata/task.jsonl). The answer says what it was
-// asked and how, so a test sees the prompt, the resumed id and the mode.
+// asked and how, so a test sees the prompt, the resumed id and the mode. A
+// prompt that begins with "sleep" keeps a child running for a minute first and
+// leaves its process id in the folder.
 func fakeTask(cli string, args []string) bool {
 	line := strings.Join(args, " ")
 	after := func(flag, fallback string) string {
@@ -29,10 +34,25 @@ func fakeTask(cli string, args []string) bool {
 		id, mode = after("resume", "fake-thread-1"), after("--sandbox", "")
 	case cli == "agy" && strings.HasPrefix(line, "--output-format stream-json"):
 		id, mode = after("--conversation", "fake-conv-1"), after("--mode", "")
+	case cli == "opencode" && line == "--version":
+		fmt.Println("2.5.1")
+		return true
+	case cli == "opencode" && strings.HasPrefix(line, "run --standalone --auto --format json"):
+		id, mode = after("--session", "ses_fake1"), "full"
 	default:
 		return false
 	}
+	if slices.Contains(args, "--dangerously-skip-permissions") || slices.Contains(args, "--dangerously-bypass-approvals-and-sandbox") {
+		mode = "full"
+	}
 	prompt, _ := io.ReadAll(os.Stdin)
+	if strings.HasPrefix(string(prompt), "sleep") {
+		child := exec.Command("sleep", "60")
+		if err := child.Start(); err == nil {
+			_ = os.WriteFile("sleep.pid", []byte(strconv.Itoa(child.Process.Pid)), 0o600)
+			_ = child.Wait()
+		}
+	}
 	answer := cli + " " + id + " " + mode + ": " + string(prompt)
 	switch cli {
 	case "claude":
@@ -46,6 +66,9 @@ func fakeTask(cli string, args []string) bool {
 	case "agy":
 		emit(obj{"event": "init", "conversation_id": id})
 		emit(obj{"event": "result", "result": obj{"conversation_id": id, "status": "SUCCESS", "response": answer}})
+	case "opencode":
+		emit(obj{"type": "text", "sessionID": id, "part": obj{"type": "text", "text": answer}})
+		emit(obj{"type": "step_finish", "sessionID": id, "part": obj{"type": "step-finish", "reason": "stop"}})
 	}
 	return true
 }

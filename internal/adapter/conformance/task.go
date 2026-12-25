@@ -5,6 +5,7 @@ package conformance
 
 import (
 	"bufio"
+	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -18,24 +19,32 @@ import (
 func Task(t *testing.T, a adapter.TaskRunner, session, answer string) {
 	t.Helper()
 	const prompt = "-the prompt"
-	var argv [2]string
-	for i, write := range []bool{false, true} {
-		spec, err := a.TaskCommand(adapter.TaskOptions{Dir: "/w", SessionID: session, Write: write})
+	seen := map[string]adapter.Access{}
+	for _, access := range []adapter.Access{adapter.ReadOnly, adapter.Write, adapter.Full} {
+		spec, err := a.TaskCommand(adapter.TaskOptions{Dir: "/w", SessionID: session, Access: access})
+		if errors.Is(err, adapter.ErrNotSupported) && access != adapter.Full {
+			continue
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
 		if spec.Cmd == "" || spec.Dir != "/w" || !slices.Contains(spec.Args, session) {
-			t.Errorf("write=%v: %+v does not continue %s in /w", write, spec, session)
+			t.Errorf("access %d: %+v does not continue %s in /w", access, spec, session)
 		}
-		argv[i] = strings.Join(spec.Args, " ")
-		for _, bad := range []string{"dangerous", "bypass", "danger-full-access", prompt} {
-			if strings.Contains(argv[i], bad) {
-				t.Errorf("write=%v: %q in %s", write, bad, argv[i])
+		argv := strings.Join(spec.Args, " ")
+		bad := []string{prompt}
+		if access != adapter.Full {
+			bad = append(bad, "dangerous", "bypass", "danger-full-access", "--auto")
+		}
+		for _, b := range bad {
+			if strings.Contains(argv, b) {
+				t.Errorf("access %d: %q in %s", access, b, argv)
 			}
 		}
-	}
-	if argv[0] == argv[1] {
-		t.Error("a read-only task runs the same command as a writing one")
+		if other, dup := seen[argv]; dup {
+			t.Errorf("access %d runs the same command as access %d", access, other)
+		}
+		seen[argv] = access
 	}
 
 	f, err := os.Open("testdata/task.jsonl")
