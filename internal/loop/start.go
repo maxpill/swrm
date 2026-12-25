@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -50,10 +51,12 @@ const (
 )
 
 // Want is how many agents of one CLI to start. A blank Profile resolves like a
-// direct launch in the folder.
+// direct launch in the folder. Loose lets a named one that a direct launch would
+// pick anyway fall back like a blank one.
 type Want struct {
 	CLI, Profile string
 	Count        int
+	Loose        bool
 }
 
 // Options are a loop to start.
@@ -90,6 +93,13 @@ func nextClock(hour, minute int, now time.Time) time.Time {
 	return at
 }
 
+// CanSplit reports whether agents in dir can get a worktree each: it is in a git
+// repository with a commit.
+func CanSplit(ctx context.Context, dir string) bool {
+	_, err := git.Line(ctx, dir, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+	return err == nil
+}
+
 // Start records a loop and starts the process that runs it. note gets what the
 // user should know and nothing stops for.
 func Start(ctx context.Context, o Options, note func(string)) (Loop, error) {
@@ -112,8 +122,7 @@ func Start(ctx context.Context, o Options, note func(string)) (Loop, error) {
 		SameChat: o.SameChat, UntilDone: o.UntilDone, Awake: o.Awake, Started: time.Now(),
 	}
 	if o.Place == Auto {
-		_, err := git.Line(ctx, dir, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
-		if o.Place = Here; err == nil && len(agents) > 1 {
+		if o.Place = Here; len(agents) > 1 && CanSplit(ctx, dir) {
 			o.Place = Worktrees
 		}
 	}
@@ -128,11 +137,7 @@ func Start(ctx context.Context, o Options, note func(string)) (Loop, error) {
 		if left, err := git.Line(ctx, dir, "status", "--porcelain"); err == nil && left != "" {
 			note("uncommitted changes here stay out of the loop; the agents start from the last commit")
 		}
-		racers := make([]race.Agent, len(agents))
-		for i, a := range agents {
-			racers[i] = race.Agent{Name: a.Name, CLI: a.CLI, Profile: a.Profile}
-		}
-		r, err := race.Start(ctx, dir, o.Prompt, "", "", racers)
+		r, err := race.Start(ctx, dir, o.Prompt, "", "", racersOf(agents))
 		if err != nil {
 			return Loop{}, err
 		}
@@ -152,37 +157,49 @@ func Start(ctx context.Context, o Options, note func(string)) (Loop, error) {
 }
 
 // Resume runs a loop that ended or was cut off again. A zero until keeps its
-// end; one that has passed moves to the next time the clock shows it.
-func Resume(ctx context.Context, id string, until time.Time) (Loop, error) {
+// end; one that has passed moves to the next time the clock shows it. Agents the
+// user stopped stay so, except those named here, or all when no other is left.
+func Resume(ctx context.Context, id string, until time.Time, names ...string) (Loop, error) {
 	if err := fromAShell(); err != nil {
 		return Loop{}, err
 	}
-	v, err := Load(id)
+	v, err := edit(ctx, id, func(v *View) error {
+		if v.Running {
+			return fmt.Errorf("loop %s is running already", id)
+		}
+		for _, name := range names {
+			i, err := v.agentAt(name)
+			if err != nil {
+				return err
+			}
+			v.Agents[i].Stop = ""
+		}
+		if !slices.ContainsFunc(v.Agents, func(a Agent) bool { return a.Stop == "" }) {
+			for i := range v.Agents {
+				v.Agents[i].Stop = ""
+			}
+		}
+		for _, a := range v.Agents {
+			if st, err := os.Stat(a.Dir); err != nil || !st.IsDir() {
+				return fmt.Errorf("%s has no folder to work in any more: %s", a.Name, a.Dir)
+			}
+		}
+		if v.Race == "" {
+			if err := free(v.Dir); err != nil {
+				return err
+			}
+		}
+		now := time.Now()
+		switch {
+		case !until.IsZero():
+			v.Until = until
+		case !v.Until.IsZero() && !v.Until.After(now):
+			at := v.Until.Local()
+			v.Until = nextClock(at.Hour(), at.Minute(), now)
+		}
+		return nil
+	})
 	if err != nil {
-		return Loop{}, err
-	}
-	if v.Running {
-		return Loop{}, fmt.Errorf("loop %s is running already", id)
-	}
-	for _, a := range v.Agents {
-		if st, err := os.Stat(a.Dir); err != nil || !st.IsDir() {
-			return Loop{}, fmt.Errorf("%s has no folder to work in any more: %s", a.Name, a.Dir)
-		}
-	}
-	if v.Race == "" {
-		if err := free(v.Dir); err != nil {
-			return Loop{}, err
-		}
-	}
-	now := time.Now()
-	switch {
-	case !until.IsZero():
-		v.Until = until
-	case !v.Until.IsZero() && !v.Until.After(now):
-		at := v.Until.Local()
-		v.Until = nextClock(at.Hour(), at.Minute(), now)
-	}
-	if err := saveLoop(v.Loop); err != nil {
 		return Loop{}, err
 	}
 	// The old process id may belong to someone else by now.
@@ -211,18 +228,10 @@ func Stop(ctx context.Context, id string, afterRound bool) error {
 	if err := syscall.Kill(v.Status.PID, syscall.SIGTERM); err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(ctx, stopLimit)
-	defer cancel()
-	for {
-		if held, err := filelock.Held(lockPath(id)); err != nil || !held {
-			return err
-		}
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("loop %s has not ended yet: %w", id, ctx.Err())
-		case <-time.After(50 * time.Millisecond):
-		}
-	}
+	return await(ctx, stopLimit, func() (bool, error) {
+		held, err := filelock.Held(lockPath(id))
+		return !held, err
+	}, "loop "+id+" has not ended yet")
 }
 
 // fromAShell keeps an agent that swrm runs from starting agents of its own
@@ -270,17 +279,26 @@ func resolve(ctx context.Context, wants []Want, dir string) ([]Agent, error) {
 		if err := delegate.CanTake(a, adapter.Full); err != nil {
 			return nil, err
 		}
-		v, _, err := launch.Prepare(vs, w.CLI, w.Profile, dir, nil, func(v *variant.Variant, _ bool) *variant.Variant { return v })
+		profile := func(name string) (string, error) {
+			v, _, err := launch.Prepare(vs, w.CLI, name, dir, nil, func(v *variant.Variant, _ bool) *variant.Variant { return v })
+			if err != nil {
+				return "", err
+			}
+			return v.Name, nil
+		}
+		named, err := profile(w.Profile)
 		if err != nil {
 			return nil, err
 		}
-		name := w.CLI
-		if v.Name != "standard" {
-			name += "@" + v.Name
+		pinned := w.Profile != ""
+		if pinned && w.Loose {
+			direct, err := profile("")
+			pinned = err != nil || direct != named
 		}
+		name := w.CLI + profileMark(named)
 		for range w.Count {
 			names = append(names, name)
-			agents = append(agents, Agent{CLI: w.CLI, Profile: v.Name, Pinned: w.Profile != ""})
+			agents = append(agents, Agent{CLI: w.CLI, Profile: named, Pinned: pinned})
 		}
 	}
 	if len(agents) == 0 {

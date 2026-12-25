@@ -1,19 +1,20 @@
-  new loop in ~/acme/api
-
-    prompt         Find one slow test.                                         
-                   Make it faster.                                             
                                                                                
+    where          ‹ ~/acme/api ›   1 of 3 projects
 
-  how many agents
-    claude         0    week 12% · resets Sat 11:00
-  ❯ claude@work    3    week 64% · resets Sat 11:00   a digit or ←/→
-    codex          0 
+  who
+    claude         2    week 12% · resets Sat 11:00
+    claude@work    0    week 64% · resets Sat 11:00
+    claude@spare   —   signed out
+    codex          1 
 
   how
-    until          —
-    work in        auto / a worktree each / this folder
-    each round     a new conversation / the same conversation
-    end when done  no / yes
-    keep awake     yes / no
+  ❯ until          07:00       in 19h   07:00 or 8h; empty: until you stop it
+    more           a worktree each · a new chat every round · keeps the Mac awake   space opens
 
-  ↑/↓ field · enter next/submit · ctrl+s submit · esc cancel
+  3 agents: 2 claude, codex, a worktree each, until Sat 07:00. Everything they
+  ask to do is approved.
+  ! Codex skips swrm's guard until you approve it there with /hooks, so nothing
+    would stop a dangerous command
+  ! the Mac runs on battery; plug it in for the night
+
+  ↑/↓ field · enter next/start · ctrl+s start · esc cancel

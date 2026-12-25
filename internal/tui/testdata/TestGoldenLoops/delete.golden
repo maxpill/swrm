@@ -1,0 +1,20 @@
+● find-one-slow-test   ! read-the-docs   ○ tidy                                                                 [ ] loop
+ended Wed 11:00 · 1 round · ~/docs, a worktree each · since Wed 10:00
+Tidy up
+
+❯ ○ codex                                                                                                          ended
+    1 ok
+    did its 1 round
+
+
+
+
+
+
+
+
+
+  delete tidy?
+    its worktrees, their branches and the list of rounds go; the conversations stay
+    you have not taken the work of codex yet: swrm race diff tidy <agent> shows it
+    y yes · n no

@@ -6,49 +6,79 @@ package tui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
 
+	"github.com/maxpill/swrm/internal/adapter"
+	"github.com/maxpill/swrm/internal/config"
 	"github.com/maxpill/swrm/internal/loop"
+	"github.com/maxpill/swrm/internal/race"
+	"github.com/maxpill/swrm/internal/session"
 )
+
+func loopAgent(name, cli, profile string) loop.Agent {
+	return loop.Agent{Name: name, CLI: cli, Profile: profile, Dir: "/Users/test/.config/swrm/race/find-one-slow-test/" + name}
+}
 
 // fixtureLoops are one that runs, one that was cut off and one that ended.
 func fixtureLoops() []loop.View {
 	now := fixtureTime
-	agent := func(name, cli, profile string) loop.Agent {
-		return loop.Agent{Name: name, CLI: cli, Profile: profile, Dir: "/Users/test/acme/api"}
-	}
 	return []loop.View{
 		{Running: true, Loop: loop.Loop{
 			ID: "find-one-slow-test", Dir: "/Users/test/acme/api", Race: "find-one-slow-test", Awake: true,
 			Prompt:  "Find one slow test and make it faster.\nKeep what it checks.\n\nRun the package's tests before you finish, then commit with a message that names the test and both times.",
-			Agents:  []loop.Agent{agent("claude@work", "claude", "work"), agent("claude@work-2", "claude", "work"), agent("codex", "codex", "standard")},
+			Agents:  []loop.Agent{loopAgent("claude@work", "claude", "work"), loopAgent("claude@work-2", "claude", "work"), loopAgent("codex", "codex", "standard")},
 			Started: now.Add(-3 * time.Hour), Until: now.Add(19 * time.Hour),
 		}, Status: loop.Status{PID: 4242, Agents: []loop.AgentStatus{
-			{State: loop.Working, Round: 12, OK: 11, Failed: 1, Since: now.Add(-192 * time.Second), Note: "Bash go test ./internal/store"},
-			{State: loop.Waiting, Round: 9, OK: 9, Until: now.Add(2 * time.Hour), Note: "claude@work: session at 96% of the plan"},
-			{State: loop.Ended, Round: 4, OK: 4, Note: "says it is done"},
+			{State: loop.Working, Round: 12, OK: 11, Failed: 1, Profile: "work", Since: now.Add(-192 * time.Second), Changes: &race.Changes{Files: 4, Added: 212, Removed: 40}},
+			{State: loop.Working, Round: 9, OK: 9, Profile: "spare", Since: now.Add(-9 * time.Minute), Changes: &race.Changes{Files: 1, Added: 8, Removed: 130}},
+			{State: loop.Waiting, Round: 4, OK: 4, Profile: "standard", Until: now.Add(2 * time.Hour), Note: "session at 96% of the plan", Changes: &race.Changes{}},
 		}}},
-		{Loop: loop.Loop{ID: "read-the-docs", Prompt: "Read the docs", Dir: "/Users/test/docs", Agents: []loop.Agent{agent("codex", "codex", "standard")}, Started: now.Add(-26 * time.Hour)},
-			Status: loop.Status{Agents: []loop.AgentStatus{{State: loop.Working, Round: 2, OK: 2}}}},
-		{Loop: loop.Loop{ID: "tidy", Prompt: "Tidy up", Dir: "/Users/test/docs", Rounds: 1, Agents: []loop.Agent{agent("codex", "codex", "standard")}, Started: now.Add(-50 * time.Hour)},
-			Status: loop.Status{Ended: now.Add(-49 * time.Hour), Agents: []loop.AgentStatus{{State: loop.Ended, Round: 1, OK: 1, Note: "did its 1 round"}}}},
+		{Loop: loop.Loop{ID: "read-the-docs", Prompt: "Read the docs", Dir: "/Users/test/docs", Agents: []loop.Agent{loopAgent("codex", "codex", "standard")}, Started: now.Add(-26 * time.Hour)},
+			Status: loop.Status{Agents: []loop.AgentStatus{{State: loop.Working, Round: 2, OK: 2, Profile: "standard"}}}},
+		{Loop: loop.Loop{ID: "tidy", Prompt: "Tidy up", Dir: "/Users/test/docs", Rounds: 1, Agents: []loop.Agent{loopAgent("codex", "codex", "standard")}, Started: now.Add(-50 * time.Hour)},
+			Status: loop.Status{Ended: now.Add(-49 * time.Hour), Agents: []loop.AgentStatus{{State: loop.Ended, Round: 1, OK: 1, Profile: "standard", Note: "did its 1 round"}}}},
 	}
 }
 
 func fixtureRounds() []loop.Round {
 	now := fixtureTime
 	return []loop.Round{
-		{Agent: "codex", N: 4, Started: now.Add(-80 * time.Minute), Took: 9 * time.Minute, Answer: "Nothing slow is left.\n\nSWRM_LOOP_DONE"},
-		{Agent: "claude@work", N: 11, Started: now.Add(-40 * time.Minute), Took: 12 * time.Minute, Error: "Claude Code: API Error: 529 overloaded"},
-		{Agent: "claude@work", N: 12, Started: now.Add(-20 * time.Minute), Took: 16 * time.Minute,
-			Answer: "I looked at the five slowest tests.\n\n- `TestSyncTwice` slept two seconds for a watcher that is already closed.\n- It waits on the channel now.\n\nThe test takes 0.04 s instead of 2.1 s. All tests of the package pass."},
+		{Agent: "codex", N: 4, Profile: "standard", Session: "codex/four", Started: now.Add(-80 * time.Minute), Took: 9 * time.Minute, Answer: "Nothing slow is left in this package.\n\nSWRM_LOOP_DONE"},
+		{Agent: "claude@work", N: 10, Profile: "work", Session: "claude/ten", Started: now.Add(-70 * time.Minute), Took: 90 * time.Second, Error: loop.StoppedRound},
+		{Agent: "claude@work", N: 11, Profile: "work", Session: "claude/eleven", Started: now.Add(-40 * time.Minute), Took: 12 * time.Minute, Error: "Claude Code: API Error: 529 overloaded"},
+		{Agent: "claude@work", N: 12, Profile: "spare", Session: "claude/twelve", Started: now.Add(-20 * time.Minute), Took: 16 * time.Minute,
+			Answer: "**I looked at the five slowest tests.**\n\n- `TestSyncTwice` slept two seconds for a watcher that is already closed.\n- It waits on the channel now.\n\nThe test takes 0.04 s instead of 2.1 s. All tests of the package pass."},
+	}
+}
+
+func fixtureLoopLive() [][]loop.Line {
+	call := func(name, summary string, files ...string) loop.Line {
+		return loop.Line{Call: &loop.Call{Name: name, Summary: summary, Files: files}}
+	}
+	edit := call("Edit", "", "/Users/test/.config/swrm/race/find-one-slow-test/claude@work/store/watch_test.go")
+	edit.Call.Added, edit.Call.Removed = 6, 9
+	return [][]loop.Line{
+		{
+			{Text: "I'll time every test first, then take the slowest."},
+			call("Bash", "go test -json ./... | go run ./tools/slowest"),
+			call("Read", "", "/Users/test/.config/swrm/race/find-one-slow-test/claude@work/store/watch_test.go"),
+			edit,
+			call("Bash", "go test ./internal/store"),
+			{Text: "`TestWatch` no longer sleeps. The slowest one is **TestRetry** now, 6 s."},
+			call("Bash", "go test ./..."),
+		},
+		{call("exec_command", "rg -n 'time.Sleep' --glob '*_test.go'"), {Text: "Two cases overlap. I'll merge them and keep both names in the table."}},
+		nil,
 	}
 }
 
@@ -59,45 +89,71 @@ func fixtureLoopScreen(t *testing.T, width int) *loopScreen {
 	s.now = func() time.Time { return fixtureTime }
 	s.home, s.workDir, s.width, s.height = "/Users/test", "/Users/test/acme/api", width, testHeight
 	s.registry = allAdapters(t)
-	s.Update(loopsMsg{gen: s.gen, loops: fixtureLoops(), of: "find-one-slow-test", rounds: fixtureRounds()})
+	s.Update(loopsMsg{gen: s.gen, loops: fixtureLoops(), of: "find-one-slow-test", rounds: fixtureRounds(), live: fixtureLoopLive()})
 	return s
 }
 
-func fixtureLoopForm() loopFormMsg {
-	return loopFormMsg{awake: true, targets: []loopTarget{
-		{cli: "claude", label: "claude", note: "week 12% · resets Sat 11:00"},
-		{cli: "claude", profile: "work", label: "claude@work", note: "week 64% · resets Sat 11:00"},
-		{cli: "codex", label: "codex"},
-	}}
+// crowd makes the first loop one of n agents that work.
+func crowd(s *loopScreen, n int) {
+	v := &s.loops[0]
+	line := s.live[0]
+	v.Agents, v.Status.Agents, s.live = nil, nil, nil
+	for i := range n {
+		cli := []string{"claude", "codex"}[i%2]
+		v.Agents = append(v.Agents, loopAgent(fmt.Sprintf("%s-%d", cli, i+1), cli, "standard"))
+		v.Status.Agents = append(v.Status.Agents, loop.AgentStatus{State: loop.Working, Round: i, OK: i, Profile: "standard", Since: fixtureTime.Add(-time.Minute)})
+		s.live = append(s.live, line)
+	}
 }
 
 func TestGoldenLoops(t *testing.T) {
+	const ultra = 200
 	for name, tc := range map[string]struct {
 		width int
 		set   func(s *loopScreen)
 	}{
-		"narrow":      {narrowWidth, func(*loopScreen) {}},
-		"wide":        {wideWidth, func(*loopScreen) {}},
-		"details":     {wideWidth, func(s *loopScreen) { s.open = true }},
+		"board 80":    {narrowWidth, func(*loopScreen) {}},
+		"board 120":   {wideWidth, func(*loopScreen) {}},
+		"board 200":   {ultra, func(*loopScreen) {}},
+		"one agent":   {wideWidth, func(s *loopScreen) { crowd(s, 1) }},
+		"two agents":  {wideWidth, func(s *loopScreen) { crowd(s, 2) }},
+		"eight 80":    {narrowWidth, func(s *loopScreen) { crowd(s, 8); s.agent = 4 }},
+		"eight 120":   {wideWidth, func(s *loopScreen) { crowd(s, 8) }},
+		"eight 200":   {ultra, func(s *loopScreen) { crowd(s, 8); s.agent = 7 }},
+		"rounds":      {wideWidth, func(s *loopScreen) { loopType(s, "enter", "down") }},
+		"rounds 80":   {narrowWidth, func(s *loopScreen) { loopType(s, "enter") }},
+		"round now":   {wideWidth, func(s *loopScreen) { loopType(s, "enter") }},
 		"interrupted": {wideWidth, func(s *loopScreen) { s.cursor = 1 }},
-		"stop":        {wideWidth, func(s *loopScreen) { s.askStop(s.loops[0]) }},
-		"empty":       {narrowWidth, func(s *loopScreen) { s.loops = nil }},
+		"ended":       {wideWidth, func(s *loopScreen) { s.cursor, s.of, s.rounds[0].N = 2, "tidy", 1 }},
+		"stop":        {wideWidth, func(s *loopScreen) { loopType(s, "x") }},
+		"stop loop":   {wideWidth, func(s *loopScreen) { crowd(s, 1); loopType(s, "x") }},
+		"delete": {wideWidth, func(s *loopScreen) {
+			s.loops[2].Race, s.cursor = "tidy", 2
+			s.Update(loopUntakenMsg{id: "tidy", agents: []string{"codex"}})
+		}},
+		"empty": {narrowWidth, func(s *loopScreen) { s.loops = nil }},
 		"form": {narrowWidth, func(s *loopScreen) {
+			s.loops = nil
 			s.Update(fixtureLoopForm())
-			loopType(s, "Find one slow test.", "enter", "Make it faster.", "down", "down", "3")
+			loopType(s, "Find one slow test.", "enter", "Make it faster.", "down", "down", "2", "down", "down", "1", "down", "07:00")
 		}},
-		"warning": {narrowWidth, func(s *loopScreen) {
-			s.applyCheck(loopCheckedMsg{warnings: []string{"the Mac runs on battery; plug it in for the night"}})
+		"form open": {wideWidth, func(s *loopScreen) {
+			s.Update(fixtureLoopForm())
+			s.form.focusField(s.form.at("more"))
+			loopType(s, " ", "down")
 		}},
+		"form change": {wideWidth, func(s *loopScreen) {
+			s.Update(changeForm(s, 0, false))
+			loopType(s, "Then stop. ")
+			s.form.focusField(s.form.at("codex"))
+			loopType(s, "right")
+		}},
+		"form resume": {wideWidth, func(s *loopScreen) { s.Update(changeForm(s, 1, true)) }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := fixtureLoopScreen(t, tc.width)
 			tc.set(s)
-			f := frameOf(tc.width)
-			if s.open {
-				f.Height = 40
-			}
-			golden.RequireEqual(t, []byte(s.View(f)))
+			golden.RequireEqual(t, []byte(s.View(frameOf(tc.width))))
 		})
 	}
 }
@@ -124,27 +180,31 @@ func loopSettle(s *loopScreen, cmd tea.Cmd) {
 		}
 	case loopsMsg:
 		s.Update(msg)
-	case loopFormMsg, loopCheckedMsg, loopStartedMsg, loopStoppedMsg:
+	case loopFormMsg, loopDoneMsg, loopUntakenMsg, openChatMsg:
 		_, next := s.Update(msg)
 		loopSettle(s, next)
 	}
 }
 
-// fakeLoops replaces the loops on this machine for one test.
-func fakeLoops(t *testing.T, warnings []string, start func(loop.Options) error) (stops *[]bool) {
+// fakeLoops replaces the loops on this machine for one test and records what is
+// done to them.
+func fakeLoops(t *testing.T, start func(loop.Options) error) *[]string {
 	t.Helper()
-	old := []any{readLoops, readRounds, startLoop, stopLoop, resumeLoop, loopPreflight}
+	oldRead, oldRounds, oldLive, oldStart, oldStop := readLoops, readRounds, readLoopLive, startLoop, stopLoop
+	oldResume, oldChange, oldStopOne, oldStartOne, oldUntaken, oldRemove := resumeLoop, changeLoop, stopLoopAgent, startLoopAgent, untakenOfLoop, removeLoop
 	t.Cleanup(func() {
-		readLoops, readRounds = old[0].(func() ([]loop.View, error)), old[1].(func(string) ([]loop.Round, error))
-		startLoop = old[2].(func(context.Context, loop.Options, func(string)) (loop.Loop, error))
-		stopLoop = old[3].(func(context.Context, string, bool) error)
-		resumeLoop = old[4].(func(context.Context, string, time.Time) (loop.Loop, error))
-		loopPreflight = old[5].(func(context.Context, string, []string) []string)
+		readLoops, readRounds, readLoopLive, startLoop, stopLoop = oldRead, oldRounds, oldLive, oldStart, oldStop
+		resumeLoop, changeLoop, stopLoopAgent, startLoopAgent, untakenOfLoop, removeLoop = oldResume, oldChange, oldStopOne, oldStartOne, oldUntaken, oldRemove
 	})
-	stops = new([]bool)
+	did := new([]string)
+	note := func(format string, args ...any) error {
+		*did = append(*did, fmt.Sprintf(format, args...))
+		return nil
+	}
 	all := fixtureLoops()
 	readLoops = func() ([]loop.View, error) { return all, nil }
-	readRounds = func(string) ([]loop.Round, error) { return nil, nil }
+	readRounds = func(string) ([]loop.Round, error) { return fixtureRounds(), nil }
+	readLoopLive = func(string, int) ([]loop.Line, error) { return nil, nil }
 	startLoop = func(_ context.Context, o loop.Options, note func(string)) (loop.Loop, error) {
 		if err := start(o); err != nil {
 			return loop.Loop{}, err
@@ -154,99 +214,89 @@ func fakeLoops(t *testing.T, warnings []string, start func(loop.Options) error) 
 		all = append(all, loop.View{Loop: l, Running: true})
 		return l, nil
 	}
-	stopLoop = func(_ context.Context, _ string, afterRound bool) error {
-		*stops = append(*stops, afterRound)
-		return nil
+	stopLoop = func(_ context.Context, id string, after bool) error { return note("stop %s after=%v", id, after) }
+	stopLoopAgent = func(_ context.Context, id, name string, after bool) error {
+		return note("stop %s of %s after=%v", name, id, after)
 	}
-	resumeLoop = func(_ context.Context, id string, _ time.Time) (loop.Loop, error) { return loop.Loop{ID: id}, nil }
-	loopPreflight = func(context.Context, string, []string) []string { return warnings }
-	return stops
-}
-
-func TestALoopStartsFromTheForm(t *testing.T) {
-	var got []loop.Options
-	fakeLoops(t, []string{"on battery"}, func(o loop.Options) error {
-		got = append(got, o)
-		if len(got) == 1 {
-			return errors.New("the folder is busy")
+	startLoopAgent = func(_ context.Context, id, name string) error { return note("start %s of %s", name, id) }
+	resumeLoop = func(_ context.Context, id string, until time.Time, names ...string) (loop.Loop, error) {
+		return loop.Loop{ID: id}, note("resume %s until %s with %v", id, clockOf(until, fixtureTime), names)
+	}
+	changeLoop = func(_ context.Context, id string, set func(*loop.Loop), add []loop.Want) (loop.View, error) {
+		v := loop.View{Running: true}
+		for _, l := range all {
+			if l.ID == id {
+				v = l
+			}
 		}
-		return nil
-	})
-	s := fixtureLoopScreen(t, wideWidth)
-	s.Update(fixtureLoopForm())
-	loopSettle(s, loopType(s, "First line", "enter", "n quits nothing", "ctrl+s"))
-	if s.form == nil || !strings.Contains(s.form.err, "at least one") {
-		t.Fatal("a loop without agents left the form")
+		set(&v.Loop)
+		return v, note("change %s to %q until %s, same chat %v, add %v", id, v.Prompt, clockOf(v.Until, fixtureTime), v.SameChat, add)
 	}
-	// Two of claude, one of claude@work, an end, no worktrees.
-	loopSettle(s, loopType(s, "down", "2", "down", "right", "down", "down", "8h", "down", "right", "right", "ctrl+s"))
-	if s.ask == nil || len(got) != 0 {
-		t.Fatal("the warning did not stop for an answer")
+	untakenOfLoop = func(context.Context, string) ([]string, error) { return []string{"codex"}, nil }
+	removeLoop = func(_ context.Context, id string, force bool) error {
+		all = all[:len(all)-1]
+		return note("remove %s force=%v", id, force)
 	}
-	loopSettle(s, loopType(s, "n"))
-	if s.form == nil || s.form.Value(1) != "2" {
-		t.Fatal("no to the warning lost the form")
-	}
-	loopSettle(s, loopType(s, "ctrl+s"))
-	loopSettle(s, loopType(s, "y"))
-	if s.form == nil || s.form.err != "the folder is busy" {
-		t.Fatal("a failed start did not come back to the form with the reason")
-	}
-	loopSettle(s, loopType(s, "ctrl+s"))
-	loopSettle(s, loopType(s, "y"))
-	want := loop.Options{
-		Prompt: "First line\nn quits nothing", Dir: "/Users/test/acme/api", Place: loop.Here, Awake: true, Until: fixtureTime.Add(8 * time.Hour),
-		Agents: []loop.Want{{CLI: "claude", Count: 2}, {CLI: "claude", Profile: "work", Count: 1}},
-	}
-	if len(got) != 2 || !reflect.DeepEqual(got[1], want) {
-		t.Errorf("started\n%+v\nwant\n%+v", got, want)
-	}
-	if v, _ := s.selected(); v.ID != "new-one" || s.form != nil || !strings.Contains(s.note, "uncommitted changes") {
-		t.Errorf("after the start: %q selected, note %q", v.ID, s.note)
-	}
+	return did
 }
 
-func TestACancelledLoopKeepsItsPrompt(t *testing.T) {
-	s := fixtureLoopScreen(t, wideWidth)
-	s.Update(fixtureLoopForm())
-	loopType(s, "A long prompt", "esc")
-	if s.form != nil {
-		t.Fatal("esc left the form open")
+func wantDid(t *testing.T, did *[]string, want ...string) {
+	t.Helper()
+	if !reflect.DeepEqual(*did, want) {
+		t.Errorf("did\n%s\nwant\n%s", strings.Join(*did, "\n"), strings.Join(want, "\n"))
 	}
-	s.Update(fixtureLoopForm())
-	if got := s.form.Value(0); got != "A long prompt" {
-		t.Errorf("the prompt came back as %q", got)
-	}
+	*did = nil
 }
 
-func TestStoppingALoopAsksHow(t *testing.T) {
-	stops := fakeLoops(t, nil, nil)
+func TestStoppingAsksWhatAndWhen(t *testing.T) {
+	did := fakeLoops(t, nil)
 	s := fixtureLoopScreen(t, wideWidth)
-	loopSettle(s, loopType(s, "x", "n"))
+	loopSettle(s, loopType(s, "right", "x", "n"))
 	loopSettle(s, loopType(s, "x", "a"))
 	loopSettle(s, loopType(s, "x", "y"))
-	if want := []bool{true, false}; !reflect.DeepEqual(*stops, want) {
-		t.Errorf("stops after the round: %v, want %v", *stops, want)
-	}
-	loopSettle(s, loopType(s, "down"))
+	loopSettle(s, loopType(s, "x", "l"))
+	loopSettle(s, loopType(s, "x", "e"))
+	wantDid(t, did,
+		"stop claude@work-2 of find-one-slow-test after=true", "stop claude@work-2 of find-one-slow-test after=false",
+		"stop find-one-slow-test after=false", "stop find-one-slow-test after=true")
+
+	// Only one agent is left, so the question is about the loop.
+	s.loops[0].Status.Agents[0].State, s.loops[0].Status.Agents[2].State = loop.Ended, loop.Ended
+	loopSettle(s, loopType(s, "x", "y"))
+	wantDid(t, did, "stop find-one-slow-test after=false")
+	loopSettle(s, loopType(s, "]"))
 	if loopType(s, "x"); s.ask != nil {
 		t.Error("x asks to stop a loop that does not run")
 	}
-	loopSettle(s, loopType(s, "r"))
-	if s.err != "" || !strings.HasPrefix(s.note, "read-the-docs runs") {
-		t.Errorf("resume: note %q, error %q", s.note, s.err)
-	}
 }
 
-func TestLoopTargetsFollowADirectLaunch(t *testing.T) {
-	var got []string
-	for _, tg := range loopTargets(allAdapters(t), fixtureCLIs()[:2], fixtureTime) {
-		got = append(got, tg.label+"="+tg.profile)
+func TestStartingAnAgentAgain(t *testing.T) {
+	did := fakeLoops(t, nil)
+	s := fixtureLoopScreen(t, wideWidth)
+	if loopSettle(s, loopType(s, "r")); !strings.Contains(s.note, "working already") {
+		t.Errorf("note %q", s.note)
 	}
-	// work is bound to this folder and second is codex's default: both keep their failover.
-	want := []string{"claude=standard", "claude@work=", "claude@spare=spare", "claude@qwen=qwen", "claude@glm=glm", "codex=standard", "codex@second="}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got  %v\nwant %v", got, want)
+	s.loops[0].Agents[0].Stop = loop.StopAfterRound
+	loopSettle(s, loopType(s, "r"))
+	loopSettle(s, loopType(s, "down", "r"))
+	wantDid(t, did, "start claude@work of find-one-slow-test", "start codex of find-one-slow-test")
+}
+
+func TestDeletingALoopNamesTheWorkItLoses(t *testing.T) {
+	did := fakeLoops(t, nil)
+	s := fixtureLoopScreen(t, wideWidth)
+	if loopSettle(s, loopType(s, "d")); s.ask != nil || !strings.Contains(s.note, "stops it first") {
+		t.Fatalf("a running loop: note %q", s.note)
+	}
+	loopSettle(s, loopType(s, "]", "]"))
+	loopSettle(s, loopType(s, "d"))
+	if s.ask == nil || !strings.Contains(strings.Join(s.ask.lines, " "), "the work of codex") {
+		t.Fatalf("asked %+v", s.ask)
+	}
+	loopSettle(s, loopType(s, "y"))
+	wantDid(t, did, "remove tidy force=true")
+	if v, ok := s.selected(); !ok || v.ID != "read-the-docs" || s.note != "tidy deleted" {
+		t.Errorf("%q is selected, note %q", v.ID, s.note)
 	}
 }
 
@@ -257,62 +307,130 @@ func TestAnOldReadIsDropped(t *testing.T) {
 	}
 }
 
-func TestTheLoopFormFitsAShortTerminal(t *testing.T) {
-	s := fixtureLoopScreen(t, narrowWidth)
-	s.Update(fixtureLoopForm())
-	s.form.err = "something is wrong"
-	const height = 14
-	for range s.form.fields {
-		view := ansi.Strip(s.View(Frame{Width: narrowWidth, Height: height, T: s.t}))
-		label := s.form.fields[s.form.focus].label
-		if n := strings.Count(view, "\n") + 1; n > height {
-			t.Fatalf("%s: %d rows in %d", label, n, height)
-		}
-		if !strings.Contains(view, "❯ "+label) || !strings.Contains(view, "something is wrong") {
-			t.Errorf("%s or the error is out of view:\n%s", label, view)
-		}
-		s.form.focusField(s.form.focus + 1)
-	}
-}
-
-func TestCountFieldTakesDigitsAndSteps(t *testing.T) {
-	fld := countField("x", "", 0, 20)
-	for _, step := range []struct {
-		key  string
-		want int
-	}{{"1", 1}, {"2", 12}, {"9", 9}, {"right", 10}, {"left", 9}, {"backspace", 0}, {"left", 0}, {"2", 2}, {"0", 20}, {"right", 20}, {"z", 20}, {"15", 15}} {
-		if fld.countKey(step.key, []rune(step.key)); fld.n != step.want {
-			t.Errorf("after %q: %d, want %d", step.key, fld.n, step.want)
-		}
-	}
-}
-
-func TestALongPromptStaysInView(t *testing.T) {
+func TestAReadKeepsTheSelection(t *testing.T) {
 	s := fixtureLoopScreen(t, wideWidth)
-	s.Update(fixtureLoopForm())
-	text := strings.Repeat("Fix the oldest file first and write it down ", 6) + "THE-END"
-	see := func(when string, want ...string) {
+	loopType(s, "right", "enter")
+	loops := fixtureLoops()
+	loops[0], loops[1] = loops[1], loops[0]
+	s.Update(loopsMsg{gen: s.gen, loops: loops, of: "find-one-slow-test"})
+	if v, _ := s.selected(); v.ID != "find-one-slow-test" || s.agent != 1 || !s.inRounds {
+		t.Errorf("%s, agent %d, rounds %v", v.ID, s.agent, s.inRounds)
+	}
+	s.Update(loopsMsg{gen: s.gen, loops: loops[:1], of: "read-the-docs"})
+	if v, _ := s.selected(); v.ID != "read-the-docs" || s.agent != 0 || s.inRounds {
+		t.Errorf("after it is gone: %s, agent %d, rounds %v", v.ID, s.agent, s.inRounds)
+	}
+}
+
+func TestARoundKeepsItsPlaceWhenItEnds(t *testing.T) {
+	s := fixtureLoopScreen(t, wideWidth)
+	loopType(s, "enter", "down", "up")
+	v, _ := s.selected()
+	if rounds := s.agentRounds(v); rounds[s.roundIndex(rounds)].N != 13 || !roundRuns(rounds[0]) {
+		t.Fatalf("round %d is selected", rounds[s.roundIndex(rounds)].N)
+	}
+	loops := fixtureLoops()
+	loops[0].Status.Agents[0].Round = 13
+	s.Update(loopsMsg{gen: s.gen, loops: loops, of: v.ID, rounds: append(fixtureRounds(), loop.Round{Agent: "claude@work", N: 13, Took: time.Minute, Answer: "Done."})})
+	v, _ = s.selected()
+	if rounds := s.agentRounds(v); s.roundIndex(rounds) != 1 || rounds[1].Answer != "Done." {
+		t.Errorf("the selection moved to round %d", rounds[s.roundIndex(rounds)].N)
+	}
+}
+
+func TestTheConversationsOfAnAgentOpenAsATour(t *testing.T) {
+	s := fixtureLoopScreen(t, wideWidth)
+	s.loops[0].Status.Agents[0].Session = "claude/thirteen"
+	tour := func(keys ...string) (readerTour, bool) {
 		t.Helper()
-		view := strings.Join(strings.Fields(ansi.Strip(s.View(frameOf(wideWidth)))), " ")
-		for _, w := range want {
-			if !strings.Contains(view, w) {
-				t.Errorf("%s: no %q in\n%s", when, w, ansi.Strip(s.View(frameOf(wideWidth))))
+		cmd := loopType(s, keys...)
+		if cmd == nil {
+			return readerTour{}, false
+		}
+		s.busy = ""
+		for _, c := range cmd().(tea.BatchMsg) {
+			if msg, ok := c().(openChatMsg); ok {
+				return msg.readerTour, true
 			}
 		}
+		return readerTour{}, false
 	}
-	for word := range strings.FieldsSeq(text) {
-		s.updateKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(word)}) // as a terminal sends fast typing
-		s.updateKey(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")})
+	all := []string{"claude/thirteen", "claude/twelve", "claude/eleven", "claude/ten"}
+	if got, ok := tour("v"); !ok || !reflect.DeepEqual(got, readerTour{keys: all, back: ScreenLoop}) {
+		t.Errorf("from the board: %+v", got)
 	}
-	see("typed", "Fix the oldest", "THE-END")
-	if s.form.focus != 0 || s.form.Value(0) != text {
-		t.Fatalf("field %d holds %q", s.form.focus, s.form.Value(0))
+	if got, ok := tour("enter", "down", "down", "enter"); !ok || got.at != 2 || !reflect.DeepEqual(got.keys, all) {
+		t.Errorf("from the rounds: %+v", got)
 	}
-	loopType(s, "down")
-	see("left", "Fix the oldest", "THE-END")
-	s.form.focusField(0)
-	loopType(s, strings.Repeat("\nmore", 20), "enter", "LAST")
-	see("longer than the area", "LAST")
-	s.Update(tea.WindowSizeMsg{Width: narrowWidth, Height: testHeight})
-	see("narrowed", "LAST")
+	// Every round of one conversation is one stop.
+	for i := range s.rounds {
+		s.rounds[i].Session = "claude/thirteen"
+	}
+	if got, ok := tour("enter"); !ok || got.at != 0 || len(got.keys) != 1 {
+		t.Errorf("one conversation: %+v", got)
+	}
+	s.rounds, s.loops[0].Status.Agents[0].Session = nil, ""
+	if _, ok := tour("esc", "v"); ok || !strings.Contains(s.note, "no conversation") {
+		t.Errorf("note %q", s.note)
+	}
+}
+
+func TestTheReaderGoesBackToTheLoop(t *testing.T) {
+	prev := slices.Clone(adapter.All())
+	t.Cleanup(func() { adapter.Reset(prev) })
+	adapter.Register(fakeConvAdapter{})
+	r := newTestRoot(t)
+	r.active = ScreenLoop
+	sess := adapter.Session{CLI: "fakeconv", ID: "a", SourcePath: "/w/a.jsonl"}
+	if err := (&session.Cache{Version: session.CacheVersion, Sessions: []adapter.Session{sess}}).Save(config.SessionCachePath()); err != nil {
+		t.Fatal(err)
+	}
+	r.Update(findChat(readerTour{keys: []string{"fakeconv/a", "fakeconv/b"}, back: ScreenLoop})())
+	s := r.screens[ScreenSessions].(*sessionsScreen)
+	if r.active != ScreenSessions || s.reader == nil || s.tour == nil {
+		t.Fatal("the reader did not open")
+	}
+	if keys := s.Keys(); len(keys) > 7 || !slices.ContainsFunc(keys, func(k key.Binding) bool { return k.Help().Key == "J/K" }) {
+		t.Errorf("the footer does not name the step to another round: %d keys", len(keys))
+	}
+	if cmd := s.stepReader(-1); cmd != nil || !strings.Contains(s.reader.note, "no more rounds") {
+		t.Errorf("before the first: note %q", s.reader.note)
+	}
+	msg, ok := s.stepReader(1)().(openChatMsg)
+	if !ok || msg.at != 1 {
+		t.Fatalf("a step gave %+v", msg)
+	}
+	if r.Update(msg); s.reader.note == "" || s.reader.sess.ID != sess.ID {
+		t.Error("a conversation that is not there closed the one that is open")
+	}
+	_, cmd := r.Update(keyMsg("esc"))
+	if s.reader != nil || s.tour != nil {
+		t.Fatal("esc left the reader open")
+	}
+	if r.Update(cmd()); r.active != ScreenLoop {
+		t.Errorf("esc went to screen %d", r.active)
+	}
+}
+
+func TestADotTellsThatALoopRuns(t *testing.T) {
+	r := newTestRoot(t)
+	r.width, r.height = narrowWidth, testHeight
+	head := func() string { return strings.Split(ansi.Strip(r.View()), "\n")[0] }
+	if strings.Contains(head(), "loop ●") {
+		t.Fatal("a dot with nothing running")
+	}
+	if r.Update(loopPulseMsg{running: true}); !strings.Contains(head(), "loop ●") {
+		t.Errorf("no dot: %q", head())
+	}
+	if r.Update(loopsMsg{gen: -1, loops: fixtureLoops()[1:]}); strings.Contains(head(), "loop ●") {
+		t.Error("the dot stays after the last loop ended")
+	}
+}
+
+func TestAFailedReadSaysSo(t *testing.T) {
+	s := fixtureLoopScreen(t, wideWidth)
+	s.Update(loopsMsg{gen: s.gen, loops: fixtureLoops(), err: errors.New("state is gone")})
+	if view := ansi.Strip(s.View(frameOf(wideWidth))); !strings.Contains(view, "state is gone") {
+		t.Error("the error is not on screen")
+	}
 }

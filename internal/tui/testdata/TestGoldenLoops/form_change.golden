@@ -1,0 +1,20 @@
+  change find-one-slow-test
+
+    prompt         Find one slow test and make it faster.                                                              
+                   Keep what it checks.                                                                                
+                                                                                                                       
+                   Run the package's tests before you finish, then commit with a message that names the test and both  
+                   times.Then stop.                                                                                    
+
+  who
+    claude         0    week 12% · resets Sat 11:00
+    claude@work    2    week 64% · resets Sat 11:00
+    claude@spare   —   signed out
+  ❯ codex          2    a digit or ←/→
+
+  ↓ 3 more
+  the next rounds get the new prompt, codex joins
+  ! Codex skips swrm's guard until you approve it there with /hooks, so nothing would stop a dangerous command
+  ! the Mac runs on battery; plug it in for the night
+
+  ↑/↓ field · enter next/save · ctrl+s save · esc cancel

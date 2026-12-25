@@ -4,10 +4,12 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/bubbles/key"
@@ -19,44 +21,54 @@ import (
 	"github.com/maxpill/swrm/internal/loop"
 )
 
-// loopEvery is how often the loops are read while swrm is open.
-const loopEvery = 2 * time.Second
+// How often the loops are read: while the one on show runs, and otherwise.
+const (
+	loopEvery     = time.Second
+	loopEveryIdle = 5 * time.Second
+)
 
 // The outside world of the loop screen; tests replace it.
 var (
-	readLoops     = loop.List
-	readRounds    = loop.RoundsOf
-	startLoop     = loop.Start
-	stopLoop      = loop.Stop
-	resumeLoop    = loop.Resume
-	loopPreflight = loop.Preflight
+	readLoops      = loop.List
+	readRounds     = loop.RoundsOf
+	readLoopLive   = loop.LiveOf
+	startLoop      = loop.Start
+	stopLoop       = loop.Stop
+	resumeLoop     = loop.Resume
+	changeLoop     = loop.Change
+	stopLoopAgent  = loop.StopAgent
+	startLoopAgent = loop.StartAgent
+	untakenOfLoop  = loop.Untaken
+	removeLoop     = loop.Remove
 )
 
 type (
-	// loopsMsg is one read of every loop and of the rounds of the selected one.
+	// loopsMsg is one read of every loop, and of the rounds and the live lines of
+	// the one called of.
 	loopsMsg struct {
 		gen    int
 		loops  []loop.View
 		of     string
 		rounds []loop.Round
+		live   [][]loop.Line
 		err    error
 	}
-	// loopStartedMsg answers a start and a resume.
-	loopStartedMsg struct {
-		loop    loop.Loop
-		notes   []string
-		resumed bool
-		err     error
+	// loopDoneMsg answers whatever was done to a loop. id is selected next.
+	loopDoneMsg struct {
+		id, note string
+		err      error
 	}
-	loopStoppedMsg struct {
-		id         string
-		afterRound bool
-		err        error
+	// loopUntakenMsg is whose work a removal would lose.
+	loopUntakenMsg struct {
+		id     string
+		agents []string
+		err    error
 	}
 )
 
-// loopScreen lists the loops, shows what their agents do and starts new ones.
-// Each runs in a process of its own: this screen only reads what it writes.
+// loopScreen shows what the agents of a loop do right now, and starts, changes
+// and ends loops. Each runs in a process of its own: this screen reads what it
+// writes.
 type loopScreen struct {
 	t             *Theme
 	spin          spinner.Model
@@ -71,39 +83,64 @@ type loopScreen struct {
 	read   bool
 	loops  []loop.View
 	cursor int
-	// rounds are those of the loop called of.
-	rounds []loop.Round
+	// agent is the selected one, by its place in the loop.
+	agent int
+	// rounds and live belong to the loop called of; live is per agent.
 	of     string
-	// open shows the selected loop on the whole screen.
-	open   bool
-	scroll scroller
+	rounds []loop.Round
+	live   [][]loop.Line
+	// inRounds shows the rounds of the selected agent, and round is the number of
+	// the selected one, 0 for the newest.
+	inRounds bool
+	round    int
+	answer   scroller
 	// next is selected once a read lists it.
 	next string
 
 	busy, err, note string
 	ask             *question
 	form            *loopForm
-	// sent is the submitted form, reopened when its loop does not start, and
-	// draft the prompt of one that was cancelled.
+	// sent is the submitted form, reopened when what it asked for fails, and
+	// draft the prompt of a new loop that was cancelled.
 	sent  *loopForm
 	draft string
 
-	keyUp, keyDown, keyNew, keyOpen, keyStop, keyResume, keyBack key.Binding
+	keys loopKeys
+}
+
+type loopKeys struct {
+	Up, Down, Left, Right, Move        key.Binding
+	PrevLoop, NextLoop                 key.Binding
+	Rounds, Chat, Stop, Start, Resume  key.Binding
+	Change, Delete, New, Back, OpenOne key.Binding
+}
+
+func newLoopKeys() loopKeys {
+	bind := func(help, desc string, keys ...string) key.Binding {
+		return key.NewBinding(key.WithKeys(keys...), key.WithHelp(help, desc))
+	}
+	return loopKeys{
+		Up: bind("", "", "up", "k"), Down: bind("", "", "down", "j"),
+		Left: bind("", "", "left", "h"), Right: bind("", "", "right", "l"),
+		Move:     bind("arrows", "move between agents", "up"),
+		PrevLoop: bind("[ / ]", "previous / next loop", "["), NextLoop: bind("", "", "]"),
+		Rounds:  bind("enter", "rounds", "enter"),
+		OpenOne: bind("enter", "whole chat", "enter"),
+		Chat:    bind("v", "whole chat", "v"),
+		Stop:    bind("x", "stop", "x"),
+		Start:   bind("r", "start again", "r"),
+		Resume:  bind("r", "resume", "r"),
+		Change:  bind("e", "change", "e"),
+		Delete:  bind("d", "delete", "d"),
+		New:     bind("n", "new", "n"),
+		Back:    bind("esc", "back", "esc"),
+	}
 }
 
 func newLoopScreen(t *Theme) *loopScreen {
 	wd, _ := os.Getwd()
 	home, _ := config.UserHome()
-	return &loopScreen{
-		t: t, spin: newSpinner(t), workDir: wd, home: home, now: time.Now,
-		keyUp:     key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/↓", "move")),
-		keyDown:   key.NewBinding(key.WithKeys("down", "j")),
-		keyNew:    key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "new loop")),
-		keyOpen:   key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "details")),
-		keyStop:   key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "stop")),
-		keyResume: key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "resume")),
-		keyBack:   key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "back")),
-	}
+	return &loopScreen{t: t, spin: newSpinner(t), workDir: wd, home: home, now: time.Now, keys: newLoopKeys()}
 }
 
 func (s *loopScreen) ID() ScreenID { return ScreenLoop }
@@ -112,6 +149,7 @@ func (s *loopScreen) ID() ScreenID { return ScreenLoop }
 func (s *loopScreen) Capturing() bool { return s.form != nil || s.ask != nil }
 
 func (s *loopScreen) Keys() []key.Binding {
+	k := s.keys
 	switch {
 	case s.form != nil:
 		return s.form.keys()
@@ -120,21 +158,38 @@ func (s *loopScreen) Keys() []key.Binding {
 	}
 	v, ok := s.selected()
 	if !ok {
-		return []key.Binding{s.keyNew}
+		return []key.Binding{k.New}
 	}
-	act := s.keyResume
+	act := []key.Binding{k.Resume, k.Delete}
 	if v.Running {
-		act = s.keyStop
+		act = []key.Binding{k.Stop, k.Change}
+		if again := s.againSays(v); again != "" {
+			k.Start.SetHelp("r", again)
+			act = []key.Binding{k.Start, k.Stop}
+		}
 	}
-	if s.open {
-		return []key.Binding{act, s.keyBack}
+	if s.inRounds {
+		keys := []key.Binding{k.Back, k.OpenOne}
+		if s.width >= minSplit {
+			keys = append(keys, scrollAnswer)
+		}
+		return append(keys, act...)
 	}
-	return []key.Binding{s.keyNew, s.keyOpen, act}
+	return append(append([]key.Binding{k.Rounds, k.Chat}, act...), k.New)
 }
 
 // helpKeys is every key the screen has, whatever is selected.
 func (s *loopScreen) helpKeys() []key.Binding {
-	return []key.Binding{s.keyUp, s.keyNew, s.keyOpen, s.keyStop, s.keyResume, s.keyBack}
+	k := s.keys
+	say := func(k key.Binding, desc string) key.Binding {
+		k.SetHelp(k.Help().Key, desc)
+		return k
+	}
+	return []key.Binding{
+		k.Move, k.PrevLoop, say(k.Rounds, "rounds of the agent"), k.Chat, scrollAnswer, say(k.New, "new loop"),
+		say(k.Change, "change prompt, end, agents"), say(k.Stop, "stop an agent or the loop"),
+		say(k.Resume, "start an agent or loop again"), say(k.Delete, "delete an ended loop"), k.Back,
+	}
 }
 
 func (s *loopScreen) Status() string {
@@ -143,20 +198,25 @@ func (s *loopScreen) Status() string {
 		return s.spin.View() + s.t.Dim.Render(" "+s.busy)
 	case s.note != "":
 		return s.t.Dim.Render(s.note)
-	case !s.read || len(s.loops) == 0:
-		return ""
 	}
-	running := 0
-	for _, v := range s.loops {
+	running := loopsRunning(s.loops)
+	switch {
+	case running > 0:
+		return s.t.Good.Render("● " + plural(running, "loop") + " running")
+	case len(s.loops) > 0:
+		return s.t.Dim.Render("no loop is running")
+	}
+	return ""
+}
+
+func loopsRunning(loops []loop.View) int {
+	n := 0
+	for _, v := range loops {
 		if v.Running {
-			running++
+			n++
 		}
 	}
-	says := s.t.Dim.Render(plural(len(s.loops), "loop"))
-	if running > 0 {
-		says = s.t.Good.Render("● "+plural(running, "loop")+" running") + s.t.Faint.Render(" · ") + s.t.Dim.Render(plural(len(s.loops), "loop")+" in all")
-	}
-	return says
+	return n
 }
 
 func (s *loopScreen) selected() (loop.View, bool) {
@@ -164,6 +224,24 @@ func (s *loopScreen) selected() (loop.View, bool) {
 		return loop.View{}, false
 	}
 	return s.loops[s.cursor], true
+}
+
+// agents is how many panes a loop has: an agent added a moment ago has no
+// status yet.
+func agents(v loop.View) int { return min(len(v.Agents), len(v.Status.Agents)) }
+
+func (s *loopScreen) selectedAgent(v loop.View) loop.Agent {
+	if s.agent >= len(v.Agents) {
+		return loop.Agent{}
+	}
+	return v.Agents[s.agent]
+}
+
+func (s *loopScreen) agentStatus(v loop.View) (loop.AgentStatus, bool) {
+	if s.agent >= agents(v) {
+		return loop.AgentStatus{}, false
+	}
+	return v.Status.Agents[s.agent], true
 }
 
 func (s *loopScreen) Init() tea.Cmd { return s.readCmd(0) }
@@ -178,13 +256,18 @@ func (s *loopScreen) readCmd(after time.Duration) tea.Cmd {
 	read := func() tea.Msg {
 		msg := loopsMsg{gen: gen, of: id}
 		msg.loops, msg.err = readLoops()
-		if msg.of == "" && len(msg.loops) > 0 {
-			msg.of = msg.loops[0].ID
+		at := slices.IndexFunc(msg.loops, func(v loop.View) bool { return v.ID == msg.of })
+		if at < 0 && len(msg.loops) > 0 {
+			at, msg.of = 0, msg.loops[0].ID
 		}
-		if msg.of != "" {
-			var err error
-			msg.rounds, err = readRounds(msg.of)
-			msg.err = errors.Join(msg.err, err)
+		if at < 0 {
+			return msg
+		}
+		rounds, err := readRounds(msg.of)
+		msg.rounds, msg.err = rounds, errors.Join(msg.err, err)
+		for i := range msg.loops[at].Agents {
+			lines, err := readLoopLive(msg.of, i)
+			msg.live, msg.err = append(msg.live, lines), errors.Join(msg.err, err)
 		}
 		return msg
 	}
@@ -219,29 +302,29 @@ func (s *loopScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 			s.err = msg.err.Error()
 			return s, nil
 		}
-		s.form = newLoopForm(s.t, msg, tildePath(s.workDir, s.home), s.draft)
-		s.form.setWidth(s.width)
+		s.openForm(msg.loopOffer)
 
-	case loopCheckedMsg:
-		return s, s.applyCheck(msg)
+	case loopDoneMsg:
+		return s, s.applyDone(msg)
 
-	case loopStartedMsg:
-		return s, s.applyStart(msg)
-
-	case loopStoppedMsg:
+	case loopUntakenMsg:
 		s.busy = ""
-		switch {
-		case msg.err != nil:
+		if msg.err != nil {
 			s.err = msg.err.Error()
-		case msg.afterRound:
-			s.note = msg.id + " ends after the running rounds"
-		default:
-			s.note = msg.id + " stopped"
+			return s, nil
 		}
-		return s, s.readCmd(0)
+		s.askDelete(msg)
+
+	case openChatMsg:
+		if msg.back == ScreenLoop {
+			s.busy = ""
+			if msg.err != nil {
+				s.err = msg.err.Error()
+			}
+		}
 
 	case tea.MouseMsg:
-		return s, s.wheel(wheelStep(msg))
+		return s, s.mouse(tea.MouseEvent(msg))
 
 	case tea.KeyMsg:
 		return s, s.updateKey(msg)
@@ -258,7 +341,8 @@ func (s *loopScreen) applyRead(msg loopsMsg) tea.Cmd {
 	if v, ok := s.selected(); ok && keep == "" {
 		keep = v.ID
 	}
-	s.read, s.loops, s.rounds, s.of = true, msg.loops, msg.rounds, msg.of
+	was, _ := s.selected()
+	s.read, s.loops, s.of, s.rounds, s.live = true, msg.loops, msg.of, msg.rounds, msg.live
 	if msg.err != nil {
 		s.err = msg.err.Error()
 	}
@@ -266,49 +350,50 @@ func (s *loopScreen) applyRead(msg loopsMsg) tea.Cmd {
 		s.cursor, s.next = i, ""
 	}
 	s.cursor = clampIndex(s.cursor, len(s.loops))
-	s.open = s.open && len(s.loops) > 0
-	return s.readCmd(loopEvery)
+	v, ok := s.selected()
+	if v.ID != was.ID {
+		s.pickAgent(0)
+	}
+	s.agent = clampIndex(s.agent, agents(v))
+	s.inRounds = s.inRounds && ok
+	if s.form != nil {
+		s.form.changed() // the clock in it moves on
+	}
+	if v.Running {
+		return s.readCmd(loopEvery)
+	}
+	return s.readCmd(loopEveryIdle)
 }
 
-func (s *loopScreen) applyStart(msg loopStartedMsg) tea.Cmd {
+func (s *loopScreen) applyDone(msg loopDoneMsg) tea.Cmd {
 	s.busy = ""
+	sent := s.sent
+	s.sent = nil
 	if msg.err != nil {
-		if msg.resumed || s.sent == nil {
-			s.err = msg.err.Error()
-			return nil
+		if s.err = msg.err.Error(); sent != nil {
+			s.form, s.err = sent, ""
+			s.form.err = msg.err.Error()
 		}
-		s.form, s.sent = s.sent, nil
-		s.form.err = msg.err.Error()
-		return nil
+		return s.readCmd(0)
 	}
-	s.sent, s.next = nil, msg.loop.ID
-	if !msg.resumed {
+	if sent != nil && sent.of == nil {
 		s.draft = ""
 	}
-	s.note = msg.loop.ID + " runs in the background, also after you close swrm"
-	if len(msg.notes) > 0 {
-		s.note += " · " + onOneLine(msg.notes[0])
-	}
+	s.note, s.next = msg.note, msg.id
 	return s.readCmd(0)
 }
 
-func (s *loopScreen) wheel(step int) tea.Cmd {
-	switch {
-	case step == 0 || s.Capturing():
-		return nil
-	case s.open:
-		s.scroll.by(step, lineCount(s.opened()), s.bodyHeight())
-		return nil
-	}
-	return s.move(step)
+// pickAgent selects an agent and leaves the rounds of the one before.
+func (s *loopScreen) pickAgent(i int) {
+	s.agent, s.inRounds, s.round, s.answer = i, false, 0, scroller{}
 }
 
-func (s *loopScreen) move(delta int) tea.Cmd {
-	was := s.cursor
-	if s.cursor = clampIndex(s.cursor+delta, len(s.loops)); s.cursor == was {
+func (s *loopScreen) pickLoop(i int) tea.Cmd {
+	if i = clampIndex(i, len(s.loops)); i == s.cursor {
 		return nil
 	}
-	s.next = ""
+	s.cursor, s.next = i, ""
+	s.pickAgent(0)
 	return s.readCmd(0)
 }
 
@@ -325,46 +410,49 @@ func (s *loopScreen) updateKey(msg tea.KeyMsg) tea.Cmd {
 		if do != nil {
 			return do()
 		}
-		// A start that was not confirmed goes back to its form.
-		s.form, s.sent = s.sent, nil
 		return nil
 	}
 	s.err, s.note = "", ""
-	if s.open {
-		if s.scroll.scroll(msg, lineCount(s.opened()), s.bodyHeight()) {
-			return nil
-		}
-		if key.Matches(msg, s.keyBack) {
-			s.open = false
-			return nil
-		}
-	}
+	k := s.keys
 	switch {
-	case key.Matches(msg, s.keyUp):
-		return s.move(-1)
-	case key.Matches(msg, s.keyDown):
-		return s.move(1)
-	case s.busy != "":
-		return nil
-	case key.Matches(msg, s.keyNew):
-		s.open = false
-		return s.run("looking for installed CLIs…", loopFormCmd(s.registry, s.workDir))
+	case key.Matches(msg, k.PrevLoop):
+		return s.pickLoop(s.cursor - 1)
+	case key.Matches(msg, k.NextLoop):
+		return s.pickLoop(s.cursor + 1)
+	case s.busy == "" && key.Matches(msg, k.New):
+		return s.loadForm(nil, false)
 	}
 	v, ok := s.selected()
 	if !ok {
 		return nil
 	}
+	if s.inRounds {
+		if s.moveInRounds(msg) {
+			return nil
+		}
+		if key.Matches(msg, k.Back) {
+			s.inRounds = false
+			return nil
+		}
+	} else if s.moveOnBoard(msg, v) {
+		return nil
+	}
+	if s.busy != "" {
+		return nil
+	}
 	switch {
-	case key.Matches(msg, s.keyOpen):
-		s.open, s.scroll = true, scroller{}
-	case key.Matches(msg, s.keyStop) && v.Running:
+	case key.Matches(msg, k.Chat), s.inRounds && key.Matches(msg, k.OpenOne):
+		return s.openChat(v)
+	case key.Matches(msg, k.Rounds):
+		s.inRounds, s.round, s.answer = true, 0, scroller{}
+	case key.Matches(msg, k.Stop):
 		s.askStop(v)
-	case key.Matches(msg, s.keyResume) && !v.Running:
-		id := v.ID
-		return s.run("starting "+id+"…", s.launch(func(ctx context.Context) loopStartedMsg {
-			l, err := resumeLoop(ctx, id, time.Time{})
-			return loopStartedMsg{loop: l, resumed: true, err: err}
-		}))
+	case key.Matches(msg, k.Start):
+		return s.startAgain(v)
+	case key.Matches(msg, k.Change):
+		return s.loadForm(&v, false)
+	case key.Matches(msg, k.Delete):
+		return s.askUntaken(v)
 	}
 	return nil
 }
@@ -375,27 +463,155 @@ func (s *loopScreen) run(busy string, cmd tea.Cmd) tea.Cmd {
 	return tea.Batch(s.spin.Tick, cmd)
 }
 
-// launch starts agents on a settled config; leaving swrm waits for it, or half
-// a loop would stay behind.
-func (s *loopScreen) launch(start func(context.Context) loopStartedMsg) tea.Cmd {
-	return s.bg.settled(s.bg.track(func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), syncLimit)
-		defer cancel()
-		return start(ctx)
+// act does something to a loop.
+func (s *loopScreen) act(busy, id, note string, do func(context.Context) error) tea.Cmd {
+	return s.run(busy, s.tracked(func(ctx context.Context) loopDoneMsg {
+		return loopDoneMsg{id: id, note: note, err: do(ctx)}
 	}))
 }
 
+// tracked makes leaving swrm wait for do, or half of it would stay behind.
+func (s *loopScreen) tracked(do func(context.Context) loopDoneMsg) tea.Cmd {
+	return s.bg.track(func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), syncLimit)
+		defer cancel()
+		return do(ctx)
+	})
+}
+
+// askStop asks what to stop and when. What has ended already is not offered.
 func (s *loopScreen) askStop(v loop.View) {
-	stop := func(afterRound bool) func() tea.Cmd {
+	if !v.Running {
+		s.note = v.ID + " does not run"
+		return
+	}
+	whole := func(afterRound bool, note string) func() tea.Cmd {
 		return func() tea.Cmd {
-			return s.run("stopping "+v.ID+"…", s.bg.track(func() tea.Msg {
-				return loopStoppedMsg{id: v.ID, afterRound: afterRound, err: stopLoop(context.Background(), v.ID, afterRound)}
-			}))
+			return s.act("stopping "+v.ID+"…", v.ID, v.ID+note, func(ctx context.Context) error { return stopLoop(ctx, v.ID, afterRound) })
 		}
 	}
-	s.ask = &question{title: "stop " + v.ID + "?", answers: []answer{
-		{key: "y", label: "now", about: "the running rounds end unfinished", do: stop(false)},
-		{key: "a", label: "after", about: "the running rounds finish, no new one starts", do: stop(true)},
-		{key: "n", label: "no", about: "it goes on"},
+	left := 0
+	for _, a := range v.Status.Agents {
+		if a.State != loop.Ended {
+			left++
+		}
+	}
+	stopped, ends := whole(false, " stopped"), whole(true, " ends after the running rounds")
+	if st, ok := s.agentStatus(v); left < 2 || !ok || st.State == loop.Ended {
+		s.ask = &question{title: "stop the loop?", answers: []answer{
+			{key: "y", label: "now", about: "a running round ends unfinished", do: stopped},
+			{key: "a", label: "after", about: "a running round finishes, no new one starts", do: ends},
+			{key: "n", label: "no", about: "it goes on"},
+		}}
+		return
+	}
+	name := s.selectedAgent(v).Name
+	one := func(afterRound bool, note string) func() tea.Cmd {
+		return func() tea.Cmd {
+			return s.act("stopping "+name+"…", v.ID, name+note, func(ctx context.Context) error {
+				return stopLoopAgent(ctx, v.ID, name, afterRound)
+			})
+		}
+	}
+	s.ask = &question{title: "stop what?", answers: []answer{
+		{key: "y", label: "now", about: name + " stops and its round ends unfinished", do: one(false, " stopped")},
+		{key: "a", label: "after", about: name + " stops once its round is done", do: one(true, " ends after its round")},
+		{key: "l", label: "loop", about: "the whole loop stops now", do: stopped},
+		{key: "e", label: "end", about: "the whole loop stops once the running rounds are done", do: ends},
+		{key: "n", label: "no", about: "nothing stops"},
 	}}
+}
+
+// againSays is what r does with the selected agent of a running loop, "" for
+// nothing.
+func (s *loopScreen) againSays(v loop.View) string {
+	st, ok := s.agentStatus(v)
+	switch {
+	case !ok:
+		return ""
+	case st.State == loop.Ended:
+		return "start again"
+	case s.selectedAgent(v).Stop != "":
+		return "keep going"
+	case st.State == loop.Waiting && !st.Until.IsZero():
+		return "start now"
+	}
+	return ""
+}
+
+// startAgain puts the selected agent back to work, or resumes an ended loop.
+func (s *loopScreen) startAgain(v loop.View) tea.Cmd {
+	if !v.Running {
+		return s.loadForm(&v, true)
+	}
+	a, note := s.selectedAgent(v), ""
+	switch s.againSays(v) {
+	case "":
+		s.note = a.Name + " is working already"
+		return nil
+	case "keep going":
+		note = a.Name + " goes on"
+	default:
+		note = a.Name + " starts again"
+	}
+	return s.act("starting "+a.Name+"…", v.ID, note, func(ctx context.Context) error { return startLoopAgent(ctx, v.ID, a.Name) })
+}
+
+func (s *loopScreen) askUntaken(v loop.View) tea.Cmd {
+	if v.Running {
+		s.note = v.ID + " is running; x stops it first"
+		return nil
+	}
+	return s.run("looking for work nobody took…", func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), syncLimit)
+		defer cancel()
+		left, err := untakenOfLoop(ctx, v.ID)
+		return loopUntakenMsg{id: v.ID, agents: left, err: err}
+	})
+}
+
+func (s *loopScreen) askDelete(msg loopUntakenMsg) {
+	i := slices.IndexFunc(s.loops, func(v loop.View) bool { return v.ID == msg.id })
+	if i < 0 {
+		return
+	}
+	goes := "its rounds are forgotten; the conversations stay"
+	if s.loops[i].Race != "" {
+		goes = "its worktrees, their branches and the list of rounds go; the conversations stay"
+	}
+	lines := []string{goes}
+	if len(msg.agents) > 0 {
+		lines = append(lines, "you have not taken the work of "+strings.Join(msg.agents, ", ")+" yet: swrm race diff "+cmp.Or(s.loops[i].Race, msg.id)+" <agent> shows it")
+	}
+	s.ask = yesNo("delete "+msg.id+"?", func() tea.Cmd {
+		return s.act("deleting "+msg.id+"…", "", msg.id+" deleted", func(ctx context.Context) error { return removeLoop(ctx, msg.id, true) })
+	}, lines...)
+}
+
+// openChat opens the conversation of the selected round, or on the board of the
+// latest one, with the agent's other rounds a step away.
+func (s *loopScreen) openChat(v loop.View) tea.Cmd {
+	rounds := s.agentRounds(v)
+	at := 0
+	if s.inRounds {
+		at = s.roundIndex(rounds)
+	}
+	var keys []string
+	open := -1
+	for i, r := range rounds {
+		if r.Session != "" && !slices.Contains(keys, r.Session) {
+			keys = append(keys, r.Session)
+		}
+		if i == at {
+			open = slices.Index(keys, r.Session)
+		}
+	}
+	if len(rounds) > 0 && open < 0 && !s.inRounds && len(keys) > 0 {
+		open = 0 // the running round has not opened its conversation yet
+	}
+	if open < 0 {
+		s.note = "this round has no conversation"
+		return nil
+	}
+	return s.run("opening the conversation…", findChat(readerTour{keys: keys, at: open, back: ScreenLoop}))
 }

@@ -180,30 +180,34 @@ func TestStoppingALoopLeavesNoProcess(t *testing.T) {
 	_ = syscall.Kill(child(), syscall.SIGKILL)
 }
 
-func TestTUIStartsAndStopsALoop(t *testing.T) {
+func TestTUIRunsALoop(t *testing.T) {
 	h, _ := newLoopHome(t)
 	h.write(".claude/fake-login", "ana@home.example")
+	h.write("work/a.txt", "one\n")
+	repo := h.path("work")
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "."}, {"commit", "-qm", "first"}} {
+		if out, err := h.in(repo, "", "git", args...); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	// The conversation the fake claude says it writes.
+	h.seedClaudeIn("work", "fake-session-1", repo, "count the sheep")
+
 	tm := startTUI(t, h)
-	tm.waitFor("sessions", 15*time.Second)
+	tm.waitFor("count the sheep", 15*time.Second)
 	tm.press("5", "no loops yet", 15*time.Second)
-	tm.press("n", "how many agents", 20*time.Second)
+	tm.press("n", "nobody works yet", 20*time.Second)
+	if !strings.Contains(tm.screen(), "~/work") {
+		t.Fatalf("the project of the last conversation is not the one to work in:\n%s", tm.screen())
+	}
+	const down = "\x1b[B"
 	tm.send("sleep well\r5 q")
 	tm.waitFor("5 q", 5*time.Second)
-	tm.send("\x1b[B")
-	tm.send("1")
-	tm.send("\x13")
-	deadline := time.Now().Add(30 * time.Second)
-	for !strings.Contains(tm.screen(), "runs in the background") {
-		if strings.Contains(tm.screen(), "start anyway?") {
-			tm.send("y") // a laptop on battery
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the loop did not start:\n%s", tm.screen())
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
+	tm.send(down + down + "1")
+	tm.press(down+"1", "a worktree each, until you stop it", 5*time.Second)
 	const id = "sleep-well-5"
-	tm.waitFor("round 1,", 15*time.Second)
+	tm.press("\x13", id+" runs in the background", 30*time.Second)
+	tm.waitFor("read    a.go", 15*time.Second)
 	tm.send("q")
 	select {
 	case <-tm.done:
@@ -215,13 +219,43 @@ func TestTUIStartsAndStopsALoop(t *testing.T) {
 	}
 
 	tm = startTUI(t, h)
-	tm.waitFor("sessions", 15*time.Second)
-	tm.press("5", "round 1,", 15*time.Second)
-	tm.press("x", "stop "+id+"?", 10*time.Second)
+	tm.waitFor("loop ●", 15*time.Second)
+	tm.press("5", "read    a.go", 15*time.Second)
+	// A new prompt waits for the next round, and stopping one agent leaves the other.
+	tm.press("e", "change "+id, 20*time.Second)
+	tm.send("\x15\x7f\x15say hi")
+	tm.press("\x13", "changed; a new prompt counts from the next round", 20*time.Second)
+	tm.press("x", "stop what?", 10*time.Second)
 	tm.send("y")
+	tm.waitFor("claude stopped", 20*time.Second)
+	if s := h.loopState(id); s.Status.Agents[0].State != "ended" || s.Status.Agents[1].State != "working" {
+		t.Fatalf("after one agent was stopped: %+v", s.Status)
+	}
+	tm.send("r")
+	tm.waitFor("full: say hi", 30*time.Second)
+
+	tm.press("\r", "✓ 2", 10*time.Second)
+	tm.press("v", "count the sheep", 20*time.Second)
+	tm.press("\x1b", "✓ 2", 10*time.Second)
+	tm.send("\x1b")
+
+	pidFile, _ := os.ReadFile(h.path(".config", "swrm", "race", id, "codex", "sleep.pid"))
+	child, _ := strconv.Atoi(string(pidFile))
+	pid := h.loopState(id).Status.PID
+	tm.press("x", "stop what?", 10*time.Second)
+	tm.send("l")
 	tm.waitFor(id+" stopped", 20*time.Second)
-	tm.press("\r", "started", 10*time.Second)
-	if s := h.loopState(id); s.Running {
-		t.Error("it still runs")
+	if child == 0 || !gone(child) || !gone(pid) {
+		t.Errorf("still there: round %d %v, loop %d %v", child, !gone(child), pid, !gone(pid))
+	}
+	tm.press("d", "delete "+id+"?", 20*time.Second)
+	tm.send("y")
+	tm.waitFor("no loops yet", 20*time.Second)
+	left, _ := filepath.Glob(h.path(".config", "swrm", "race", "*"))
+	if out, err := h.in(repo, "", "git", "branch", "--list", "race/*"); err != nil || out != "" || len(left) > 0 {
+		t.Errorf("left behind: folders %v, branches %q (%v)", left, out, err)
+	}
+	if out := h.mustRun("loop", "list"); strings.Contains(out, id) {
+		t.Errorf("list = %s", out)
 	}
 }

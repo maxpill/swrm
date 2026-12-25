@@ -206,6 +206,7 @@ func (s *sessionsScreen) openReader(sess adapter.Session) tea.Cmd {
 		s.note = sess.CLI + " has no structured transcript to read"
 		return nil
 	}
+	s.tour = nil
 	r := newReader(s.t, sess, s.home, &s.readerPrefs, s.width, max(1, s.height-chromeHeight))
 	s.readerGen++
 	r.gen = s.readerGen

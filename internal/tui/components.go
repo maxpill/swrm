@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -162,12 +163,16 @@ func setInputWidth(in *textinput.Model, width int) {
 
 // header renders the screen switcher, each tab carrying the number key that
 // reaches it, and the sync note against the right edge.
-func header(t *Theme, active ScreenID, note string, width int) string {
+// A dot stands at the loop tab while a loop runs.
+func header(t *Theme, active ScreenID, note string, looping bool, width int) string {
 	labels := make([]string, 0, screenCount)
 	for id := ScreenID(0); id < screenCount; id++ {
 		labels = append(labels, id.Title())
 	}
 	line := t.Title.Render("swrm") + "   " + segments(t, labels, int(active), true)
+	if looping {
+		line += " " + t.Good.Render("●")
+	}
 	if note == "" {
 		return line
 	}
@@ -237,7 +242,11 @@ var (
 
 // scroller pages a body taller than its frame. It holds only the offset: the
 // body is laid out from state on every paint, so View stays pure.
-type scroller struct{ offset int }
+// hint names the keys that scroll it where they are not ↑/↓.
+type scroller struct {
+	offset int
+	hint   string
+}
 
 // scroll applies a scroll key over a body of total lines shown in height rows,
 // reporting whether msg was one. The offset never runs past the end.
@@ -285,7 +294,7 @@ func (sc scroller) window(t *Theme, body string, height int) string {
 		return strings.Join(lines[off:], "\n")
 	}
 	shown := lines[off : off+height-1]
-	more := t.Faint.Render(fmt.Sprintf("  ↓ %d more · ↑/↓ scroll", len(lines)-off-len(shown)))
+	more := t.Faint.Render(fmt.Sprintf("  ↓ %d more · %s scroll", len(lines)-off-len(shown), cmp.Or(sc.hint, "↑/↓")))
 	return strings.Join(append(slices.Clone(shown), more), "\n")
 }
 

@@ -21,6 +21,7 @@ import (
 
 	"github.com/maxpill/swrm/internal/config"
 	"github.com/maxpill/swrm/internal/filelock"
+	"github.com/maxpill/swrm/internal/race"
 )
 
 // Loop is one prompt and the agents that repeat it.
@@ -52,7 +53,20 @@ type Agent struct {
 	Profile string `json:"profile"`
 	Pinned  bool   `json:"pinned,omitempty"`
 	Dir     string `json:"dir"`
+	// Stop is when the user wants this agent to end, "" for no wish of its own.
+	Stop Halt `json:"stop,omitempty"`
+	// Starts counts how often the user started it again: a number the loop has
+	// not acted on yet is a start.
+	Starts int `json:"starts,omitempty"`
 }
+
+// Halt is how an agent is told to end.
+type Halt string
+
+const (
+	StopNow        Halt = "now"
+	StopAfterRound Halt = "after its round"
+)
 
 // State is what an agent of a loop is doing.
 type State string
@@ -85,6 +99,11 @@ type AgentStatus struct {
 	Since   time.Time `json:"since"`
 	Until   time.Time `json:"until,omitzero"`
 	Note    string    `json:"note,omitempty"`
+	// Session is the conversation of the running round, or of the last one.
+	Session string `json:"session,omitempty"`
+	// Changes is what its worktree holds since the start, nil where agents share
+	// a folder.
+	Changes *race.Changes `json:"changes,omitempty"`
 }
 
 // Round is one finished turn. Session is its key in the session list, "" when
@@ -140,6 +159,9 @@ func List() ([]View, error) {
 			continue
 		}
 		v, err := Load(e.Name())
+		if errors.Is(err, errNoLoop) { // being made or removed right now
+			continue
+		}
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -158,15 +180,17 @@ func List() ([]View, error) {
 	return out, errors.Join(errs...)
 }
 
+var errNoLoop = errors.New("no loop")
+
 // Load reads one loop.
 func Load(id string) (View, error) {
 	if id == "" || id != filepath.Base(id) || strings.HasPrefix(id, ".") {
-		return View{}, fmt.Errorf("no loop %q", id)
+		return View{}, fmt.Errorf("%w %q", errNoLoop, id)
 	}
 	var v View
-	err := readJSON(filepath.Join(dirOf(id), "loop.json"), &v.Loop)
+	err := readJSON(loopPath(id), &v.Loop)
 	if os.IsNotExist(err) {
-		return View{}, fmt.Errorf("no loop %q — `swrm loop list` shows them", id)
+		return View{}, fmt.Errorf("%w %q — `swrm loop list` shows them", errNoLoop, id)
 	}
 	if err != nil {
 		return View{}, err
@@ -179,6 +203,8 @@ func Load(id string) (View, error) {
 	if err := readJSON(filepath.Join(dirOf(id), "status.json"), &v.Status); err != nil && !os.IsNotExist(err) {
 		return View{}, err
 	}
+	// Its process outlives the last round by a moment.
+	v.Running = v.Running && v.Status.Ended.IsZero()
 	return v, nil
 }
 
@@ -248,7 +274,9 @@ func writeJSON(path string, v any) error {
 	return config.WriteFileAtomic(path, append(data, '\n'), 0o600)
 }
 
-func saveLoop(l Loop) error { return writeJSON(filepath.Join(dirOf(l.ID), "loop.json"), l) }
+func loopPath(id string) string { return filepath.Join(dirOf(id), "loop.json") }
+
+func saveLoop(l Loop) error { return writeJSON(loopPath(l.ID), l) }
 
 func saveStatus(id string, s Status) error {
 	return writeJSON(filepath.Join(dirOf(id), "status.json"), s)

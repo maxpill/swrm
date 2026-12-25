@@ -12,13 +12,38 @@ swrm loop "fix one lint warning, run the tests, commit" claude@work=2 codex --un
 swrm loop - codex < night.md        # - reads the prompt from stdin
 ```
 
-In the browser it is screen `5`. Press `n`, write the prompt, set how many agents each CLI and profile gets, and press `ctrl+s`.
+In the browser it is screen `5`. Press `n`, write the prompt, set how many agents each CLI and profile gets, and press `ctrl+s`. Under the form you read what will start and what could spoil it. A new form remembers the agents and options of your last loop, and `↑` in the prompt brings back earlier ones.
 
-![The loop screen: a running loop with three agents, what each one does now, and the answers of the last rounds](assets/loop.png)
+![The loop screen: a running loop with three agents, each in a pane of its own that shows what it says and does](assets/loop.png)
 
-A loop runs in the background. You can close swrm and the terminal, and the rounds go on. After a restart of the computer, `swrm loop resume <id>` picks it up again.
+A loop runs in the background. You can close swrm and the terminal, and the rounds go on. A green dot next to `5 loop` tells you on every screen that one is running. After a restart of the computer, `swrm loop resume <id>` picks it up again.
 
 It works with Claude Code, Codex, Antigravity and OpenCode 2.
+
+## Watch it work
+
+Every agent has a pane with what it says and runs right now, how many rounds it did and how much it changed. An agent that waits or has ended shows why, and its last answer.
+
+| Key             | Effect                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| arrows, `[` `]` | move between agents, and between loops                                                      |
+| `enter`         | the agent's rounds: when, how long, how they ended, and the whole answer of the selected one |
+| `v`             | the whole conversation, also a running one; `J` and `K` go to the other rounds, `esc` back   |
+| `x`             | stop this agent or the whole loop, now or after the round                                   |
+| `r`             | start this agent again, end its wait, or resume a loop that ended                           |
+| `e`             | change the prompt, the end or the options, and add agents                                   |
+| `d`             | delete a loop that ended, with its worktrees; the conversations stay                        |
+
+The same without the browser:
+
+```sh
+swrm loop change <id> --prompt "fix one flaky test" --until 09:00 --add codex=2
+swrm loop stop <id> claude@work     # one agent; without a name, the whole loop
+swrm loop resume <id> claude@work   # one agent, also in a loop that runs
+swrm loop rm <id>                   # --force also drops work you have not taken
+```
+
+A running loop takes a change within a second. A new prompt counts from the next round, a new end at once.
 
 ## Before you go to sleep
 

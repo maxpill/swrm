@@ -1,0 +1,20 @@
+  resume read-the-docs
+
+  ❯ prompt         Read the docs                                                                                       
+                                                                                                                       
+                                                                                                                       
+
+  who
+    claude         0    week 12% · resets Sat 11:00
+    claude@work    0    week 64% · resets Sat 11:00
+    claude@spare   —   signed out
+    codex          1 
+
+  how
+    until          —   until you stop it
+  ↓ 1 more
+  the agent goes on until you stop it
+  ! Codex skips swrm's guard until you approve it there with /hooks, so nothing would stop a dangerous command
+  ! the Mac runs on battery; plug it in for the night
+
+  ↑/↓ field · enter new line · ctrl+s resume · esc cancel

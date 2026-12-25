@@ -165,6 +165,8 @@ Caching and overlays:
 
 View choices (`readerPrefs`: raw, detail, rail) belong to the sessions screen, not to one open reader. `J`/`K` open the next or previous session with the same choices.
 
+Another screen opens the reader with `openChatMsg` (`reader_tour.go`). Its `readerTour` replaces the session list for `J`/`K`, and `esc` goes back to that screen. Any other way into the reader drops the tour.
+
 ## Markdown
 
 `markdown.go` (`internal/tui/markdown.go`) is swrm's own renderer. It runs on goldmark's parser.
@@ -249,6 +251,8 @@ A form saves what it shows, and it survives a failed save.
 - An untouched field saves verbatim (`formField.stored`). Input cannot hold a newline or tab. A quote inside an MCP argument does not survive the `store.JoinArgs` round trip.
 - `areaField` is a text of many lines. It keeps `enter`, and `↑/↓` leave it only from its first and last line. `countField` is a number.
 - Text that arrives in one message is marked as pasted (`form.Update`). Otherwise the word "down", typed fast, moves to the next field.
+- A field behind a closed `foldField` is `hidden`, and one with nothing to choose is `static`. Move the focus with `step`, which passes both.
+- `onChange` runs after every change of a value. The loop form writes its notes and its summary there.
 - `form.fit` scrolls the fields in a short terminal and keeps the focused one and the error in view.
 - `opened` is the input's value when the form opened. It is used to tell whether the field was edited.
 - `submitForm` keeps the submitted form (`inFlight`). A failed `manageMutatedMsg` reopens it with the error.

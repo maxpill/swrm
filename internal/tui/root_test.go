@@ -95,17 +95,27 @@ func TestNoLineIsWiderThanTheTerminal(t *testing.T) {
 			s := r.screens[ScreenLoop].(*loopScreen)
 			s.now = func() time.Time { return fixtureTime }
 			loops := fixtureLoops()
-			loops[0].ID, loops[0].Dir, loops[0].Prompt, loops[0].Status.Agents[0].Note = long, long, long, long
-			s.applyRead(loopsMsg{gen: s.gen, loops: loops, of: long, rounds: []loop.Round{{Agent: "codex", N: 1, Answer: long}}})
+			loops[0].ID, loops[0].Dir, loops[0].Prompt, loops[0].Status.Agents[2].Note = long, long, long, long
+			loops[0].Agents[0].Name = long
+			live := [][]loop.Line{{{Text: long}, {Call: &loop.Call{Name: long, Summary: long}}}}
+			s.applyRead(loopsMsg{gen: s.gen, loops: loops, of: long, rounds: []loop.Round{{Agent: "codex", N: 1, Answer: long}}, live: live})
 			s.err = long
 		}, "THE-END"},
-		"loop details": {func(_ *testing.T, r *root) {
+		"loop rounds": {func(_ *testing.T, r *root) {
 			r.active = ScreenLoop
 			s := r.screens[ScreenLoop].(*loopScreen)
 			loops := fixtureLoops()
-			loops[0].Prompt = long
+			loops[0].Agents[0].Dir = long
+			rounds := []loop.Round{{Agent: "claude@work", N: 11, Error: long}, {Agent: "claude@work", N: 12, Took: time.Second, Answer: long}}
+			s.applyRead(loopsMsg{gen: s.gen, loops: loops, of: loops[0].ID, rounds: rounds})
+			s.inRounds, s.round = true, 12
+		}, ""},
+		"loop question": {func(_ *testing.T, r *root) {
+			r.active = ScreenLoop
+			s := r.screens[ScreenLoop].(*loopScreen)
+			loops := fixtureLoops()
 			s.applyRead(loopsMsg{gen: s.gen, loops: loops})
-			s.open = true
+			s.askDelete(loopUntakenMsg{id: loops[2].ID, agents: []string{long}})
 		}, "THE-END"},
 		"loop form": {func(_ *testing.T, r *root) {
 			r.active = ScreenLoop

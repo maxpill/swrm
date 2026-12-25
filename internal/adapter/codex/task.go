@@ -10,7 +10,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 
@@ -102,12 +104,16 @@ func (a *Adapter) ParseTaskEvent(line []byte) adapter.TaskEvent {
 	}
 	ev := adapter.TaskEvent{SessionID: l.ThreadID}
 	switch l.Type {
+	case "item.started":
+		// Told as it starts: a command can run for minutes.
+		if l.Item.Type == "command_execution" {
+			script := shellScript(l.Item.Command)
+			ev.Tool = &adapter.ToolCall{Name: "shell", Summary: script, Command: script}
+		}
 	case "item.completed":
 		switch it := l.Item; it.Type {
 		case "agent_message":
 			ev.Text = it.Text
-		case "command_execution":
-			ev.Tool = &adapter.ToolCall{Name: "shell", Summary: it.Command, Command: it.Command}
 		case "mcp_tool_call":
 			ev.Tool = &adapter.ToolCall{Name: it.Server + "/" + it.Tool}
 		case "web_search":
@@ -131,5 +137,27 @@ func (a *Adapter) ParseTaskEvent(line []byte) adapter.TaskEvent {
 	}
 	return ev
 }
+
+// shellScript is what the user would type: the command without the shell codex
+// wraps around it.
+func shellScript(command string) string {
+	m := shellWrap.FindStringSubmatch(command)
+	if m == nil {
+		return command
+	}
+	script := m[1]
+	switch n := len(script); {
+	case n > 1 && script[0] == '"' && script[n-1] == '"':
+		return shellEscapes.Replace(script[1 : n-1])
+	case n > 1 && script[0] == '\'' && script[n-1] == '\'':
+		return strings.ReplaceAll(script[1:n-1], `'\''`, "'")
+	}
+	return script
+}
+
+var (
+	shellWrap    = regexp.MustCompile(`(?s)^(?:\S*/)?(?:ba|z|da)?sh -l?c (.+)$`)
+	shellEscapes = strings.NewReplacer(`\"`, `"`, `\\`, `\`, `\$`, `$`, "\\`", "`")
+)
 
 var _ adapter.TaskRunner = (*Adapter)(nil)

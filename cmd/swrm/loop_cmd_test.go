@@ -61,3 +61,40 @@ func TestParseLoopTarget(t *testing.T) {
 		}
 	}
 }
+
+func TestParseLoopChange(t *testing.T) {
+	t.Setenv("SWRM_HOME", t.TempDir())
+	useAdapters(t, &claude.Adapter{Home: t.TempDir()})
+	now := time.Date(2026, 8, 28, 23, 0, 0, 0, time.UTC)
+	e, err := parseLoopChange(strings.Split("fix-one|--prompt|fix two|--until=07:00|--rounds|0|--add|claude@work=2", "|"), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := loop.Loop{Prompt: "fix one", Rounds: 5}
+	for _, set := range e.set {
+		set(&l)
+	}
+	if e.id != "fix-one" || l.Prompt != "fix two" || !l.Until.Equal(now.Add(8*time.Hour)) || l.Rounds != 0 ||
+		!reflect.DeepEqual(e.add, []loop.Want{{CLI: "claude", Profile: "work", Count: 2}}) {
+		t.Errorf("%+v %+v", e, l)
+	}
+	if e, err := parseLoopChange([]string{"x", "--until", "never"}, now); err != nil {
+		t.Error(err)
+	} else if e.set[0](&l); !l.Until.IsZero() {
+		t.Errorf("%s", l.Until)
+	}
+	for args, says := range map[string]string{
+		"x":                  "what to change",
+		"--rounds|2":         "name a loop",
+		"x|y|--rounds|2":     "unexpected",
+		"x|--until":          "needs a value",
+		"x|--until|noon":     "07:00",
+		"x|--rounds|-1":      "0 for no limit",
+		"x|--yolo|1":         "unknown flag",
+		"x|--add|claude=two": "number from 1",
+	} {
+		if _, err := parseLoopChange(strings.Split(args, "|"), now); err == nil || !strings.Contains(err.Error(), says) {
+			t.Errorf("%q: %v, want %q", args, err, says)
+		}
+	}
+}

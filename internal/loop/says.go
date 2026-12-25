@@ -39,26 +39,52 @@ func RoundCount(n int) string {
 	return fmt.Sprintf("%d rounds", n)
 }
 
-// Doing is what an agent does now: its round and tool, what it waits for, or
-// why it ended.
-func Doing(v View, s AgentStatus, now time.Time) string {
-	if v.Interrupted() {
+// Span is a duration in its two largest units: 2h 10m, 3m 12s, 38s.
+func Span(d time.Duration) string {
+	d = max(0, d).Round(time.Second)
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", int(d.Seconds()))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm %ds", int(d.Minutes()), int(d.Seconds())%60)
+	}
+	d = d.Round(time.Minute)
+	if d%time.Hour == 0 {
+		return fmt.Sprintf("%dh", int(d.Hours()))
+	}
+	return fmt.Sprintf("%dh %dm", int(d.Hours()), int(d.Minutes())%60)
+}
+
+// waitCounts is the longest wait that is told as time left, not as a clock.
+const waitCounts = 10 * time.Minute
+
+// Now is the state of an agent in a few words: its round, until when it waits,
+// or that it is over.
+func Now(v View, s AgentStatus, now time.Time) string {
+	switch {
+	case v.Interrupted():
 		return "cut off"
+	case s.State == Working:
+		return fmt.Sprintf("round %d · %s", s.Round+1, Span(now.Sub(s.Since)))
+	case s.State == Waiting && !s.Until.IsZero() && s.Until.Sub(now) < waitCounts:
+		return "next round in " + Span(s.Until.Sub(now))
+	case s.State == Waiting && !s.Until.IsZero():
+		return "waits until " + clock(s.Until, now)
+	case s.State == Waiting:
+		return fmt.Sprintf("starting round %d", s.Round+1)
 	}
-	says := ""
-	switch s.State {
-	case Working:
-		says = fmt.Sprintf("round %d, %s", s.Round+1, now.Sub(s.Since).Round(time.Second))
-	case Waiting:
-		if !s.Until.IsZero() {
-			says = "goes on " + clock(s.Until, now)
-		}
-	}
-	if s.Note != "" {
-		if says != "" {
-			says += " · "
-		}
-		says += s.Note
+	return "ended"
+}
+
+// Doing is Now with the tool it runs, what it waits for or why it ended.
+func Doing(v View, s AgentStatus, now time.Time) string {
+	says := Now(v, s, now)
+	switch {
+	case v.Interrupted() || s.Note == "":
+	case s.State == Ended:
+		return s.Note
+	default:
+		says += " · " + s.Note
 	}
 	return says
 }
@@ -67,7 +93,7 @@ func Doing(v View, s AgentStatus, now time.Time) string {
 func clock(at, now time.Time) string {
 	at = at.In(now.Location())
 	if at.YearDay() == now.YearDay() && at.Year() == now.Year() {
-		return "at " + at.Format("15:04")
+		return at.Format("15:04")
 	}
 	return at.Format("Mon 15:04")
 }

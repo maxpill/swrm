@@ -4,6 +4,7 @@
 package codex
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,6 +46,23 @@ func TestReadOnlyTaskLeavesTheUsersConfigAndKeepsTheModel(t *testing.T) {
 	opts.Access = adapter.Write
 	if spec, err := a.TaskCommand(opts); err != nil || slices.Contains(spec.Args, "--ignore-user-config") {
 		t.Errorf("a writing task: %q %v", spec.Args, err)
+	}
+}
+
+func TestACommandIsToldAsItStartsAndAsItWasTyped(t *testing.T) {
+	for in, want := range map[string]string{
+		`/bin/zsh -lc "go test ./... -run \"A|B\""`: `go test ./... -run "A|B"`,
+		`bash -lc 'echo '\''hi'\'''`:                `echo 'hi'`,
+		`/bin/zsh -lc ls`:                           `ls`,
+		`git push -c x`:                             `git push -c x`,
+	} {
+		line, _ := json.Marshal(map[string]any{"type": "item.started", "item": map[string]string{"type": "command_execution", "command": in}})
+		if ev := (&Adapter{}).ParseTaskEvent(line); ev.Tool == nil || ev.Tool.Summary != want {
+			t.Errorf("%s: %+v", in, ev.Tool)
+		}
+	}
+	if ev := (&Adapter{}).ParseTaskEvent([]byte(`{"type":"item.completed","item":{"type":"command_execution","command":"ls"}}`)); ev.Tool != nil {
+		t.Error("the same command was told twice")
 	}
 }
 

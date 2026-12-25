@@ -1,20 +1,20 @@
-❯ ● find-one-slow-test           24 rounds, 1 failed  3h  │ find-one-slow-test                                          
-  ! read-the-docs                 cut off · 2 rounds  1d  │ running, started 09:00 · until Sat 07:00 · keeps the Mac    
-  ○ tidy                                     1 round  2d  │ awake                                                       
-                                                          │ ~/acme/api · a worktree each: swrm race show find-one-slow-…
-                                                          │                                                             
-                                                          │ Find one slow test and make it faster.                      
-                                                          │ Keep what it checks. …                                      
-                                                          │                                                             
-                                                          │ ● claude@work    11 ok, 1 failed                            
-                                                          │     round 13, 3m12s · Bash go test ./internal/store         
-                                                          │ ◌ claude@work-2  9 ok                                       
-                                                          │     goes on at 14:00 · claude@work: session at 96% of the   
-                                                          │     plan                                                    
-                                                          │ ○ codex          4 ok                                       
-                                                          │     says it is done                                         
+● find-one-slow-test   ! read-the-docs   ○ tidy                                                                 [ ] loop
+until Sat 07:00, 19h left · 24 rounds, 1 failed · ~/acme/api, a worktree each · since 09:00 · keeps the Mac awake
+Find one slow test and make it faster. Keep what it checks. Run the package's tests before you finish, then commit with…
 
-  stop find-one-slow-test?
-    y  now       the running rounds end unfinished
-    a  after     the running rounds finish, no new one starts
-    n  no        it goes on
+❯ ● claude@work                           round 13 · 3m 12s │   ● claude@work-2                         round 10 · 9m 0s
+    11 ok, 1 failed · +212 −40                              │     9 ok · +8 −130 · on claude@spare
+    read    store/watch_test.go                             │     run     rg -n 'time.Sleep' --glob '*_test.go'
+    edit    store/watch_test.go  +6 −9                      │     Two cases overlap. I'll merge them and keep both names
+    run     go test ./internal/store                        │     in the table.
+    TestWatch no longer sleeps. The slowest one is          │ 
+    TestRetry now, 6 s.                                     │ 
+    run     go test ./...                                   │ 
+  ↓ 1 more agent
+
+  stop what?
+    y  now       claude@work stops and its round ends unfinished
+    a  after     claude@work stops once its round is done
+    l  loop      the whole loop stops now
+    e  end       the whole loop stops once the running rounds are done
+    n  no        nothing stops

@@ -1,0 +1,20 @@
+● find-one-slow-test   ! read-the-docs   ○ tidy                                                                                                                                                 [ ] loop
+until Sat 07:00, 19h left · 24 rounds, 1 failed · ~/acme/api, a worktree each · since 09:00 · keeps the Mac awake
+Find one slow test and make it faster. Keep what it checks. Run the package's tests before you finish, then commit with a message that names the test and both times.
+
+❯ ● claude@work                                 round 13 · 3m 12s │   ● claude@work-2                                round 10 · 9m 0s │   ◌ codex                                      waits until 14:00
+    11 ok, 1 failed · +212 −40                                    │     9 ok · +8 −130 · on claude@spare                              │     4 ok
+    I'll time every test first, then take the slowest.            │     run     rg -n 'time.Sleep' --glob '*_test.go'                 │     session at 96% of the plan
+    run     go test -json ./... | go run ./tools/slowest          │     Two cases overlap. I'll merge them and keep both names in the │     
+    read    store/watch_test.go                                   │     table.                                                        │     round 4, 10:49
+    edit    store/watch_test.go  +6 −9                            │                                                                   │     Nothing slow is left in this package.
+    run     go test ./internal/store                              │                                                                   │ 
+    TestWatch no longer sleeps. The slowest one is TestRetry now, │                                                                   │ 
+    6 s.                                                          │                                                                   │ 
+    run     go test ./...                                         │                                                                   │ 
+                                                                  │                                                                   │ 
+                                                                  │                                                                   │ 
+                                                                  │                                                                   │ 
+                                                                  │                                                                   │ 
+                                                                  │                                                                   │ 
+                                                                  │                                                                   │ 

@@ -1,0 +1,7 @@
+  ● claude@work                                                round 13 · 3m 12s
+    11 ok, 1 failed · +212 −40 · find-one-slow-test · ~/.config/swrm/race/find-…
+
+❯ ● 13  11:56  3m 12s  run go test ./...                                        
+  ✓ 12  11:40  16m 0s  I looked at the five slowest tests.
+  ✗ 11  11:20  12m 0s  Claude Code: API Error: 529 overloaded
+  ○ 10  10:50  1m 30s  stopped before it was done

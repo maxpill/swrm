@@ -237,21 +237,75 @@ func Start(ctx context.Context, dir, task, test, base string, agents []Agent) (R
 	if err := save(r); err != nil {
 		return Race{}, err
 	}
-	for i, a := range r.Agents {
-		if _, err := git.Run(ctx, dir, "worktree", "add", "--quiet", "-b", a.Branch, a.Worktree, commit); err != nil {
-			undo := context.WithoutCancel(ctx)
-			if cerr := remove(undo, r); cerr != nil {
-				return Race{}, errors.Join(err, cerr)
-			}
-			return Race{}, errors.Join(err, os.Remove(statePath(id)))
+	if err := makeWorktrees(ctx, dir, prefix, r, r.Agents); err != nil {
+		undo := context.WithoutCancel(ctx)
+		if cerr := remove(undo, r); cerr != nil {
+			return Race{}, errors.Join(err, cerr)
+		}
+		return Race{}, errors.Join(err, os.Remove(statePath(id)))
+	}
+	return r, save(r)
+}
+
+// makeWorktrees gives each agent a branch and a folder at the race's base, and
+// its Dir: the folder the user stood in, or the top one when that is not there.
+func makeWorktrees(ctx context.Context, dir, prefix string, r Race, agents []Agent) error {
+	for i, a := range agents {
+		if _, err := git.Run(ctx, dir, "worktree", "add", "--quiet", "-b", a.Branch, a.Worktree, r.Base); err != nil {
+			return err
 		}
 		at := filepath.Join(a.Worktree, prefix)
 		if fi, err := os.Stat(at); err != nil || !fi.IsDir() {
 			at = a.Worktree
 		}
-		r.Agents[i].Dir = at
+		agents[i].Dir = at
 	}
-	return r, save(r)
+	return nil
+}
+
+// Add brings more agents into a race, from the commit the others began at.
+func Add(ctx context.Context, id string, agents []Agent) ([]Agent, error) {
+	release, err := lock(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	r, err := Load(id)
+	if err != nil {
+		return nil, err
+	}
+	if !r.Cleaned.IsZero() {
+		return nil, fmt.Errorf("race %s was cleaned; its worktrees are gone", id)
+	}
+	old := r
+	names := make([]string, 0, len(r.Agents)+len(agents))
+	for _, a := range slices.Concat(r.Agents, agents) {
+		names = append(names, a.Name)
+	}
+	first := r.Agents[0]
+	home := filepath.Dir(first.Worktree)
+	added := slices.Clone(agents)
+	for i, name := range Unique(names)[len(r.Agents):] {
+		a := &added[i]
+		a.Name, a.Worktree, a.Branch = name, filepath.Join(home, name), "race/"+id+"/"+name
+	}
+	r.Agents = slices.Concat(r.Agents, added)
+	if err := save(r); err != nil {
+		return nil, err
+	}
+	prefix, err := filepath.Rel(first.Worktree, first.Dir)
+	if err == nil {
+		added = r.Agents[len(old.Agents):]
+		err = makeWorktrees(ctx, r.Repo, prefix, r, added)
+	}
+	if err != nil {
+		undo := remove(context.WithoutCancel(ctx), Race{Repo: r.Repo, Agents: added})
+		if undo != nil { // on record, so that a clean still finds it
+			return nil, errors.Join(err, undo)
+		}
+		return nil, errors.Join(err, save(old))
+	}
+	return added, save(r)
 }
 
 // Unique numbers the names that repeat: claude, claude-2, claude-3.

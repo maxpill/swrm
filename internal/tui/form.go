@@ -26,7 +26,7 @@ import (
 //	ctrl+s   submit from anywhere
 //	esc      cancel
 //	space    cycle a choice field; an ordinary character in a text field
-//	←/→      step a choice or a number
+//	←/→      step a choice or a number, open or close a fold
 //
 // An area keeps enter for a new line, and ↑/↓ leave it only from its first and
 // last line.
@@ -50,6 +50,19 @@ type formField struct {
 	area    *textarea.Model
 	rows    int
 	n, most int
+	least   int // the number does not go under it
+	// compact shows a choice as its value alone: for many or long ones.
+	compact bool
+	// folds makes this a line that hides the fields after it, that many of them,
+	// until it is open. Its owner says in says what they are set to.
+	folds  int
+	open   bool
+	says   string
+	hidden bool
+	// static is a line to read, not to fill in.
+	static bool
+	// room is the width of a short text, 0 for all there is.
+	room int
 	// head is a heading above the field, note what always stands beside it.
 	head, note string
 	required   bool
@@ -66,6 +79,12 @@ type form struct {
 	focus    int
 	err      string
 	preview  string
+	// warns are what the user should read before submitting, hint what to know
+	// about the first field.
+	warns []string
+	hint  string
+	// submit is what ctrl+s does, in one word.
+	submit string
 	// keepMatch is a stored rule's patterns, kept verbatim while the patterns field is untouched.
 	keepMatch []string
 }
@@ -111,10 +130,50 @@ func countField(label, note string, n, most int) formField {
 	return formField{label: label, note: note, n: n, most: most, help: "a digit or ←/→"}
 }
 
+// foldField hides the next n fields behind one line.
+func foldField(label string, n int) formField {
+	return formField{label: label, folds: n, help: "space opens"}
+}
+
 func newForm(t *Theme, title string, fields ...formField) *form {
-	f := &form{t: t, title: title, fields: fields}
+	f := &form{t: t, title: title, fields: fields, submit: "submit"}
+	for i, fld := range fields {
+		for j := range fld.folds {
+			fields[i+1+j].hidden = true
+		}
+	}
 	f.focusField(0)
 	return f
+}
+
+// step moves the focus past hidden fields and reports whether there was one to
+// move to.
+func (f *form) step(dir int) bool {
+	for i := f.focus + dir; i >= 0 && i < len(f.fields); i += dir {
+		if !f.fields[i].hidden && !f.fields[i].static {
+			f.focusField(i)
+			return true
+		}
+	}
+	return false
+}
+
+// unfold opens or closes the focused fold.
+func (f *form) unfold(open bool) {
+	fld := &f.fields[f.focus]
+	fld.open, fld.help = open, "space opens"
+	if open {
+		fld.help = "space closes"
+	}
+	for i := range fld.folds {
+		f.fields[f.focus+1+i].hidden = !open
+	}
+}
+
+func (f *form) changed() {
+	if f.onChange != nil {
+		f.onChange(f)
+	}
 }
 
 func (f *form) focusField(i int) {
@@ -131,7 +190,7 @@ func (f *form) focusField(i int) {
 	switch fld := &f.fields[i]; {
 	case fld.area != nil:
 		fld.area.Focus()
-	case fld.choices == nil && fld.most == 0:
+	case fld.choices == nil && fld.most == 0 && fld.folds == 0:
 		fld.input.Focus()
 	}
 }
@@ -144,7 +203,11 @@ func (f *form) setWidth(width int) {
 			f.fields[i].growArea()
 			continue
 		}
-		setInputWidth(&f.fields[i].input, width-f.labelWidth()-7)
+		room := width - f.labelWidth() - 7
+		if fixed := f.fields[i].room; fixed > 0 {
+			room = min(room, fixed)
+		}
+		setInputWidth(&f.fields[i].input, room)
 	}
 }
 
@@ -227,6 +290,7 @@ func (f *form) Update(msg tea.KeyMsg) (submitted, cancelled bool, cmd tea.Cmd) {
 		a.SetHeight(f.fields[f.focus].rows)
 		*a, cmd = a.Update(msg)
 		f.fields[f.focus].growArea()
+		f.changed()
 		return false, false, cmd
 	}
 	switch name {
@@ -240,16 +304,15 @@ func (f *form) Update(msg tea.KeyMsg) (submitted, cancelled bool, cmd tea.Cmd) {
 		return true, false, nil
 	case "up", "shift+tab":
 		f.err = ""
-		f.focusField(max(0, f.focus-1))
+		f.step(-1)
 		return false, false, nil
 	case "down":
 		f.err = ""
-		f.focusField(min(len(f.fields)-1, f.focus+1))
+		f.step(1)
 		return false, false, nil
 	case "enter":
 		f.err = ""
-		if f.focus < len(f.fields)-1 {
-			f.focusField(f.focus + 1)
+		if f.step(1) {
 			return false, false, nil
 		}
 		if err := f.validate(); err != nil {
@@ -262,6 +325,18 @@ func (f *form) Update(msg tea.KeyMsg) (submitted, cancelled bool, cmd tea.Cmd) {
 	cur := &f.fields[f.focus]
 	if cur.most > 0 {
 		cur.countKey(name, msg.Runes)
+		f.changed()
+		return false, false, nil
+	}
+	if cur.folds > 0 {
+		switch name {
+		case " ":
+			f.unfold(!cur.open)
+		case "right", "l":
+			f.unfold(true)
+		case "left", "h":
+			f.unfold(false)
+		}
 		return false, false, nil
 	}
 	if cur.choices != nil {
@@ -273,15 +348,11 @@ func (f *form) Update(msg tea.KeyMsg) (submitted, cancelled bool, cmd tea.Cmd) {
 		case "left", "h":
 			cur.choice = (cur.choice - 1 + len(cur.choices)) % len(cur.choices)
 		}
-		if f.onChange != nil {
-			f.onChange(f)
-		}
+		f.changed()
 		return false, false, nil
 	}
 	cur.input, cmd = cur.input.Update(msg)
-	if f.onChange != nil {
-		f.onChange(f)
-	}
+	f.changed()
 	return false, false, cmd
 }
 
@@ -319,7 +390,7 @@ func (fld *formField) countKey(name string, text []rune) {
 	case "right", "l", "+":
 		fld.n = min(fld.most, fld.n+1)
 	case "left", "h", "-":
-		fld.n = max(0, fld.n-1)
+		fld.n--
 	case "backspace":
 		fld.n /= 10
 	default:
@@ -333,6 +404,7 @@ func (fld *formField) countKey(name string, text []rune) {
 			}
 		}
 	}
+	fld.n = max(fld.least, fld.n)
 }
 
 func (f *form) View(width int) string {
@@ -358,9 +430,16 @@ func (f *form) fit(width, height int) string {
 // body is the title and the fields, with the first and last row of the focused one.
 func (f *form) body() (lines []string, first, last int) {
 	t := f.t
-	lines = []string{"  " + t.Title.Render(f.title), ""}
+	title := "  " + t.Title.Render(f.title)
+	if f.hint != "" && f.focus == 0 {
+		title += "   " + t.Faint.Render(f.hint)
+	}
+	lines = []string{title, ""}
 	labelWidth := f.labelWidth()
 	for i, fld := range f.fields {
+		if fld.hidden {
+			continue
+		}
 		if fld.head != "" {
 			lines = append(lines, "", "  "+t.Dim.Render(fld.head))
 		}
@@ -374,7 +453,7 @@ func (f *form) body() (lines []string, first, last int) {
 		if fld.note != "" {
 			says += "   " + t.Dim.Render(fld.note)
 		}
-		if i == f.focus && fld.help != "" {
+		if (i == f.focus || fld.folds > 0) && fld.help != "" {
 			says += "   " + t.Faint.Render(fld.help)
 		}
 		lines = append(lines, says)
@@ -391,6 +470,12 @@ func (f *form) body() (lines []string, first, last int) {
 func (f *form) value(i int) string {
 	t, fld := f.t, f.fields[i]
 	switch {
+	case fld.folds > 0:
+		return t.Dim.Render(fld.says)
+	case fld.static:
+		return t.Faint.Render("—")
+	case fld.compact:
+		return t.Faint.Render("‹ ") + t.TabActive.Render(fld.choices[fld.choice]) + t.Faint.Render(" ›")
 	case fld.choices != nil:
 		parts := make([]string, len(fld.choices))
 		for j, c := range fld.choices {
@@ -424,13 +509,19 @@ func (f *form) foot(width int) string {
 	if f.preview != "" {
 		b.WriteString("\n" + wrapped(lipgloss.NewStyle(), "  ", f.preview, width) + "\n")
 	}
+	for i, w := range f.warns {
+		if i == 0 && f.preview == "" {
+			b.WriteString("\n")
+		}
+		b.WriteString(wrapped(t.Warn, "  ! ", w, width) + "\n")
+	}
 	if f.err != "" {
 		b.WriteString("\n" + wrapped(t.Err, "  ", f.err, width) + "\n")
 	}
-	enter := "enter next/submit"
+	enter := "enter next/" + f.submit
 	if f.fields[f.focus].area != nil {
 		enter = "enter new line"
 	}
-	b.WriteString("\n  " + t.Faint.Render("↑/↓ field · "+enter+" · ctrl+s submit · esc cancel"))
+	b.WriteString("\n  " + t.Faint.Render("↑/↓ field · "+enter+" · ctrl+s "+f.submit+" · esc cancel"))
 	return b.String()
 }

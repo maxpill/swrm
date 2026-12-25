@@ -418,6 +418,10 @@ func (s *sessionsScreen) updateReader(msg tea.KeyMsg) tea.Cmd {
 	case key.Matches(msg, k.Back):
 		s.cancelReaderLoad()
 		s.reader = nil
+		if tour := s.tour; tour != nil {
+			s.tour = nil
+			return func() tea.Msg { return gotoScreenMsg{tour.back} }
+		}
 		return s.previewSelected()
 	case key.Matches(msg, k.NextSession):
 		return s.stepReader(1)
@@ -517,8 +521,16 @@ func (s *sessionsScreen) updateReader(msg tea.KeyMsg) tea.Cmd {
 }
 
 // stepReader opens the next or previous session of the list without going back
-// to it.
+// to it, or of the tour.
 func (s *sessionsScreen) stepReader(dir int) tea.Cmd {
+	if tour := s.tour; tour != nil {
+		next := *tour
+		if next.at += dir; next.at < 0 || next.at >= len(next.keys) {
+			s.reader.note = "no more rounds this way"
+			return nil
+		}
+		return findChat(next)
+	}
 	for i := s.cursor + dir; i >= 0 && i < len(s.rows); i += dir {
 		row := s.rows[i]
 		if row.isHeader || row.isNewChat {

@@ -114,6 +114,10 @@ func runLoop(args []string) error {
 		return loopStop(ctx, args[1:])
 	case "resume":
 		return loopResume(ctx, args[1:])
+	case "change":
+		return loopChange(ctx, args[1:])
+	case "rm":
+		return loopRemove(ctx, args[1:])
 	}
 	o, targets, err := parseLoopArgs(args, time.Now())
 	if err != nil {
@@ -142,8 +146,11 @@ func loopStart(ctx context.Context, o loop.Options, targets []string) error {
 	if o.Dir, err = os.Getwd(); err != nil {
 		return err
 	}
-	for _, s := range loop.Preflight(ctx, o.Dir, clis) {
-		askNote("swrm: " + s)
+	if w := loop.DirWarning(o.Dir); w != "" {
+		askNote("swrm: " + w)
+	}
+	for _, w := range loop.Preflight(ctx, clis) {
+		askNote("swrm: " + w.Text)
 	}
 	syncBeforeLaunch()
 	l, err := loop.Start(ctx, o, func(s string) { askNote("swrm: " + s) })
@@ -349,18 +356,42 @@ func loopRows(ctx context.Context, v loop.View) ([]loopRow, error) {
 func loopStop(ctx context.Context, args []string) error {
 	after := slices.Contains(args, "--after-round")
 	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--after-round" })
-	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
-		return errors.New("usage: swrm loop stop <id> [--after-round]")
+	id, agent, err := loopAgent(args)
+	switch {
+	case err != nil:
+		return fmt.Errorf("%w — usage: swrm loop stop <id> [agent] [--after-round]", err)
+	case agent != "":
+		err = loop.StopAgent(ctx, id, agent, after)
+	default:
+		err = loop.Stop(ctx, id, after)
 	}
-	if err := loop.Stop(ctx, args[0], after); err != nil {
+	if err != nil {
 		return err
 	}
+	what, ends := "loop "+id, "its running rounds are"
+	if agent != "" {
+		what, ends = agent, "its running round is"
+	}
 	if after {
-		fmt.Printf("loop %s ends once its running rounds are done\n", args[0])
+		fmt.Printf("%s ends once %s done\n", what, ends)
 	} else {
-		fmt.Printf("loop %s stopped\n", args[0])
+		fmt.Printf("%s stopped\n", what)
 	}
 	return nil
+}
+
+// loopAgent reads a loop's id and, after it, the name of one agent.
+func loopAgent(args []string) (id, agent string, err error) {
+	if i := slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "-") }); i >= 0 {
+		return "", "", fmt.Errorf("unknown flag %q", args[i])
+	}
+	switch len(args) {
+	case 1:
+		return args[0], "", nil
+	case 2:
+		return args[0], args[1], nil
+	}
+	return "", "", errors.New("name a loop, and an agent if you mean only one")
 }
 
 func loopResume(ctx context.Context, args []string) error {
@@ -376,14 +407,135 @@ func loopResume(ctx context.Context, args []string) error {
 		}
 		args = slices.Delete(slices.Clone(args), i, i+2)
 	}
-	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
-		return errors.New("usage: swrm loop resume <id> [--until 07:00]")
+	id, agent, err := loopAgent(args)
+	if err != nil {
+		return fmt.Errorf("%w — usage: swrm loop resume <id> [agent] [--until 07:00]", err)
+	}
+	var names []string
+	if agent != "" {
+		names = []string{agent}
+		if v, err := loop.Load(id); err == nil && v.Running {
+			if !until.IsZero() {
+				return fmt.Errorf("loop %s is running; `swrm loop change %s --until` moves its end", id, id)
+			}
+			if err := loop.StartAgent(ctx, id, agent); err != nil {
+				return err
+			}
+			fmt.Printf("%s goes on\n", agent)
+			return nil
+		}
 	}
 	syncBeforeLaunch()
-	l, err := loop.Resume(ctx, args[0], until)
+	l, err := loop.Resume(ctx, id, until, names...)
 	if err != nil {
 		return err
 	}
 	loopStarted(l)
+	return nil
+}
+
+const loopChangeUsage = `swrm loop change <id> [--prompt "<prompt>"|-] [--until 07:00|8h|never] [--rounds N] [--add <cli>[@profile][=N]]…`
+
+// loopEdit is what `loop change` was asked for.
+type loopEdit struct {
+	id  string
+	set []func(*loop.Loop)
+	add []loop.Want
+}
+
+func parseLoopChange(args []string, now time.Time) (e loopEdit, err error) {
+	args = splitFlags(args, "--prompt", "--until", "--rounds", "--add")
+	for i := 0; i < len(args); i++ {
+		flag := args[i]
+		if !strings.HasPrefix(flag, "-") {
+			if e.id != "" {
+				return e, fmt.Errorf("unexpected %q — usage: %s", flag, loopChangeUsage)
+			}
+			e.id = flag
+			continue
+		}
+		if i++; i >= len(args) || args[i] == "" {
+			return e, fmt.Errorf("%s needs a value — usage: %s", flag, loopChangeUsage)
+		}
+		val := args[i]
+		switch flag {
+		case "--prompt":
+			if val == "-" {
+				data, err := io.ReadAll(os.Stdin)
+				if err != nil {
+					return e, err
+				}
+				val = string(data)
+			}
+			e.set = append(e.set, func(l *loop.Loop) { l.Prompt = val })
+		case "--until":
+			var at time.Time
+			if val != "never" {
+				if at, err = loop.ParseUntil(val, now); err != nil {
+					return e, err
+				}
+			}
+			e.set = append(e.set, func(l *loop.Loop) { l.Until = at })
+		case "--rounds":
+			n, err := strconv.Atoi(val)
+			if err != nil || n < 0 {
+				return e, fmt.Errorf("--rounds takes a number, 0 for no limit, not %q", val)
+			}
+			e.set = append(e.set, func(l *loop.Loop) { l.Rounds = n })
+		case "--add":
+			w, err := parseLoopTarget(val)
+			if err != nil {
+				return e, err
+			}
+			e.add = append(e.add, w)
+		default:
+			return e, fmt.Errorf("unknown flag %q — usage: %s", flag, loopChangeUsage)
+		}
+	}
+	if e.id == "" || len(e.set)+len(e.add) == 0 {
+		return e, fmt.Errorf("name a loop and what to change — usage: %s", loopChangeUsage)
+	}
+	return e, nil
+}
+
+func loopChange(ctx context.Context, args []string) error {
+	e, err := parseLoopChange(args, time.Now())
+	if err != nil {
+		return err
+	}
+	if len(e.add) > 0 {
+		syncBeforeLaunch()
+	}
+	v, err := loop.Change(ctx, e.id, func(l *loop.Loop) {
+		for _, set := range e.set {
+			set(l)
+		}
+	}, e.add)
+	if err != nil {
+		return err
+	}
+	names := make([]string, len(v.Agents))
+	for i, a := range v.Agents {
+		names[i] = a.Name
+	}
+	fmt.Printf("loop %s changed · %s · %s\n", v.ID, strings.Join(names, ", "), loopEnd(v.Loop))
+	if v.Running {
+		fmt.Println("running rounds finish on the old prompt")
+	} else {
+		fmt.Printf("it is not running; `swrm loop resume %s` goes on with it\n", v.ID)
+	}
+	return nil
+}
+
+func loopRemove(ctx context.Context, args []string) error {
+	force := slices.Contains(args, "--force")
+	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--force" })
+	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
+		return errors.New("usage: swrm loop rm <id> [--force]")
+	}
+	if err := loop.Remove(ctx, args[0], force); err != nil {
+		return err
+	}
+	fmt.Printf("loop %s removed; its conversations stay\n", args[0])
 	return nil
 }

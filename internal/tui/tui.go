@@ -168,6 +168,9 @@ type root struct {
 	// syncOffReason is why sync is off, shown beside the glyph.
 	syncOffReason string
 
+	// looping marks a loop that runs, whichever screen is on show.
+	looping bool
+
 	// clip is an OSC 52 copy that frames carry until clipSentMsg with clipSeq.
 	clip    string
 	clipSeq int
@@ -239,7 +242,19 @@ func (r *root) Init() tea.Cmd {
 	// Only the starting screen initialises; the rest do so lazily on first
 	// visit, so opening swrm never pays for screens you don't look at.
 	r.started[r.active] = true
-	return tea.Batch(r.screens[r.active].Init(), tea.EnterAltScreen, autoSyncCmd(r.registry, r.bg))
+	return tea.Batch(r.screens[r.active].Init(), tea.EnterAltScreen, autoSyncCmd(r.registry, r.bg), loopPulse(0))
+}
+
+// pulseEvery is how often swrm looks whether a loop runs, on any screen.
+const pulseEvery = 5 * time.Second
+
+type loopPulseMsg struct{ running bool }
+
+func loopPulse(after time.Duration) tea.Cmd {
+	return tea.Tick(after, func(time.Time) tea.Msg {
+		loops, _ := readLoops()
+		return loopPulseMsg{running: loopsRunning(loops) > 0}
+	})
 }
 
 func (r *root) goTo(id ScreenID) tea.Cmd {
@@ -273,6 +288,20 @@ func (r *root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case gotoScreenMsg:
 		return r, r.goTo(msg.id)
+
+	case loopPulseMsg:
+		r.looping = msg.running
+		return r, loopPulse(pulseEvery)
+
+	case loopsMsg:
+		if msg.err == nil {
+			r.looping = loopsRunning(msg.loops) > 0
+		}
+
+	case openChatMsg:
+		if msg.err == nil {
+			return r, tea.Batch(r.goTo(ScreenSessions), r.broadcast(msg))
+		}
 
 	case readerHelpMsg:
 		r.openHelp(true)
@@ -474,7 +503,7 @@ func (r *root) draw() string {
 		head = h.Header(r.width)
 	}
 	if head == "" {
-		head = header(r.theme, r.active, r.syncGlyph(), r.width) + "\n"
+		head = header(r.theme, r.active, r.syncGlyph(), r.looping, r.width) + "\n"
 	}
 	return clipLines(head+"\n"+body, r.width) + "\n\n" +
 		statusBar(r.width, status, hints)

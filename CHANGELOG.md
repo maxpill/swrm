@@ -12,6 +12,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 ### Added
 
 - `swrm loop` and the loop screen (`5`): one prompt repeated in any number of agents of Claude Code, Codex, Antigravity and OpenCode 2, unattended. It answers every permission prompt with yes, keeps the guard on, waits for the plan to reset, keeps the Mac awake and goes on after the terminal closes.
+- The loop screen shows every agent live, in a pane of its own. While a loop runs you can change its prompt and its end, add agents, and stop or start each one (`swrm loop change`, `stop`, `resume`). `swrm loop rm` deletes a loop with its worktrees.
 
 ### Fixed
 

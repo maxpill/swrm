@@ -1,0 +1,20 @@
+  ● claude@work                                                                                        round 13 · 3m 12s
+    11 ok, 1 failed · +212 −40 · find-one-slow-test · ~/.config/swrm/race/find-one-slow-test/claude@work
+
+❯ ● 13  11:56  3m 12s  run go test ./...                  │ round 13 · since 11:56                                      
+  ✓ 12  11:40  16m 0s  I looked at the five slowest test… │                                                             
+  ✗ 11  11:20  12m 0s  Claude Code: API Error: 529 overl… │ I'll time every test first, then take the slowest.          
+  ○ 10  10:50  1m 30s  stopped before it was done         │ run     go test -json ./... | go run ./tools/slowest        
+                                                          │ read    store/watch_test.go                                 
+                                                          │ edit    store/watch_test.go  +6 −9                          
+                                                          │ run     go test ./internal/store                            
+                                                          │ TestWatch no longer sleeps. The slowest one is TestRetry    
+                                                          │ now, 6 s.                                                   
+                                                          │ run     go test ./...                                       
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             

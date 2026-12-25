@@ -16,8 +16,8 @@ import (
 // fakeTask answers a headless turn in the event shapes the real CLIs print
 // (recorded in the adapters' testdata/task.jsonl). The answer says what it was
 // asked and how, so a test sees the prompt, the resumed id and the mode. A
-// prompt that begins with "sleep" keeps a child running for a minute first and
-// leaves its process id in the folder.
+// prompt that begins with "sleep" keeps a child running for a minute before it
+// answers and leaves its process id in the folder.
 func fakeTask(cli string, args []string) bool {
 	line := strings.Join(args, " ")
 	after := func(flag, fallback string) string {
@@ -46,6 +46,10 @@ func fakeTask(cli string, args []string) bool {
 		mode = "full"
 	}
 	prompt, _ := io.ReadAll(os.Stdin)
+	if cli == "claude" {
+		emit(obj{"type": "system", "subtype": "init", "session_id": id})
+		emit(obj{"type": "assistant", "session_id": id, "message": obj{"content": []obj{{"type": "tool_use", "name": "Read", "input": obj{"file_path": "a.go"}}}}})
+	}
 	if strings.HasPrefix(string(prompt), "sleep") {
 		child := exec.Command("sleep", "60")
 		if err := child.Start(); err == nil {
@@ -56,8 +60,6 @@ func fakeTask(cli string, args []string) bool {
 	answer := cli + " " + id + " " + mode + ": " + string(prompt)
 	switch cli {
 	case "claude":
-		emit(obj{"type": "system", "subtype": "init", "session_id": id})
-		emit(obj{"type": "assistant", "session_id": id, "message": obj{"content": []obj{{"type": "tool_use", "name": "Read", "input": obj{"file_path": "a.go"}}}}})
 		emit(obj{"type": "result", "subtype": "success", "is_error": false, "session_id": id, "result": answer})
 	case "codex":
 		emit(obj{"type": "thread.started", "thread_id": id})

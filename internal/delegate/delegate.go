@@ -85,9 +85,10 @@ func cannotTake(a adapter.Adapter, err error) error {
 	return fmt.Errorf("%s cannot take a task like this: %w", a.Info().DisplayName, err)
 }
 
-// Run runs t and calls note for warnings and tool for each tool call as it
-// ends. The Result names the session even when the task failed after it began.
-func Run(ctx context.Context, t Task, note func(string), tool func(adapter.ToolCall)) (Result, error) {
+// Run runs t and calls note for warnings and on for each thing the CLI reports
+// while it works. The Result names the session even when the task failed after
+// it began.
+func Run(ctx context.Context, t Task, note func(string), on func(adapter.TaskEvent)) (Result, error) {
 	if strings.TrimSpace(t.Prompt) == "" {
 		return Result{}, errors.New("the task is empty")
 	}
@@ -147,7 +148,7 @@ func Run(ctx context.Context, t Task, note func(string), tool func(adapter.ToolC
 		}
 		defer release()
 	}
-	err = run(ctx, a, runner, spec, env, t, &res, tool)
+	err = run(ctx, a, runner, spec, env, t, &res, on)
 	if errors.Is(err, context.DeadlineExceeded) {
 		err = fmt.Errorf("%s did not finish within %s", a.Info().DisplayName, t.Timeout)
 	}
@@ -198,7 +199,7 @@ func LockDir(dir string) (func(), error) {
 	return release, err
 }
 
-func run(ctx context.Context, a adapter.Adapter, runner adapter.TaskRunner, spec process.Spec, env []string, t Task, res *Result, tool func(adapter.ToolCall)) error {
+func run(ctx context.Context, a adapter.Adapter, runner adapter.TaskRunner, spec process.Spec, env []string, t Task, res *Result, on func(adapter.TaskEvent)) error {
 	cmd := exec.CommandContext(ctx, spec.Cmd, spec.Args...)
 	cmd.Dir, cmd.Env = spec.Dir, env
 	cmd.Stdin = strings.NewReader(t.Prompt)
@@ -216,12 +217,10 @@ func run(ctx context.Context, a adapter.Adapter, runner adapter.TaskRunner, spec
 		if ev.Text != "" {
 			lastText = ev.Text
 		}
-		if ev.Tool != nil {
-			tool(*ev.Tool)
-		}
 		if ev.Done {
 			done, failed, res.Text = true, ev.Err, ev.Result
 		}
+		on(ev)
 	}}
 	stderr := &tail{max: 4096}
 	cmd.Stdout, cmd.Stderr = stdout, stderr

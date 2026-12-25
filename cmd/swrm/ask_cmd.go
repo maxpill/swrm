@@ -185,8 +185,10 @@ func askLocal(ctx context.Context, o askOptions) (text, key string, err error) {
 		t.CLI, t.Variant = target.CLI, target.Variant
 	}
 	syncBeforeLaunch()
-	res, err := delegate.Run(ctx, t, askNote, func(tc adapter.ToolCall) {
-		askNote(strings.TrimSpace(tc.Name + " " + tc.Summary))
+	res, err := delegate.Run(ctx, t, askNote, func(ev adapter.TaskEvent) {
+		if ev.Tool != nil {
+			askNote(strings.TrimSpace(ev.Tool.Name + " " + ev.Tool.Summary))
+		}
 	})
 	if res.SessionID != "" {
 		key = res.CLI + "/" + res.SessionID

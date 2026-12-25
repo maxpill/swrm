@@ -6,10 +6,12 @@ package loop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -34,9 +36,22 @@ type call struct {
 
 type world struct {
 	*runner
+	mu     sync.Mutex
 	clock  time.Time
 	calls  []call
 	finish chan struct{}
+}
+
+func (w *world) time() time.Time {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.clock
+}
+
+func (w *world) pass(d time.Duration) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.clock = w.clock.Add(d)
 }
 
 // fake is a loop on a clock that only sleeping and rounds move. turn answers
@@ -56,16 +71,25 @@ func fake(t *testing.T, l Loop, turn func(n int, task delegate.Task) (time.Durat
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := saveLoop(l); err != nil {
+		t.Fatal(err)
+	}
 	w := &world{clock: start, finish: make(chan struct{})}
 	w.runner = newRunner(l, old, w.finish)
-	w.now = func() time.Time { return w.clock }
-	w.sleep = func(_ context.Context, d time.Duration) { w.clock = w.clock.Add(d) }
+	w.now = w.time
+	w.sleep = func(_ context.Context, d time.Duration, _ <-chan struct{}) { w.pass(d) }
 	w.usage = func(context.Context, *variant.Variant, bool) account.Usage { return account.Usage{} }
-	w.run = func(_ context.Context, task delegate.Task, _ func(string), _ func(adapter.ToolCall)) (delegate.Result, error) {
+	w.run = func(_ context.Context, task delegate.Task, _ func(string), on func(adapter.TaskEvent)) (delegate.Result, error) {
+		w.mu.Lock()
 		w.calls = append(w.calls, call{w.clock, task})
-		took, answer, err := turn(len(w.calls), task)
-		w.clock = w.clock.Add(took)
-		return delegate.Result{CLI: task.CLI, Variant: task.Variant, SessionID: "s" + string(rune('0'+len(w.calls))), Text: answer}, err
+		n := len(w.calls)
+		w.mu.Unlock()
+		id := fmt.Sprintf("s%d", n)
+		on(adapter.TaskEvent{SessionID: id})
+		took, answer, err := turn(n, task)
+		on(adapter.TaskEvent{Text: answer})
+		w.pass(took)
+		return delegate.Result{CLI: task.CLI, Variant: task.Variant, SessionID: id, Text: answer}, err
 	}
 	return w
 }
@@ -294,12 +318,12 @@ func TestAPanicFailsTheRoundOnly(t *testing.T) {
 
 func TestAgentsAreToldWhomTheyShareWith(t *testing.T) {
 	two := []Agent{{Name: "a"}, {Name: "b"}}
-	r := newRunner(Loop{Prompt: "p", Agents: two}, nil, nil)
-	if p := r.prompt(1, 1); !strings.Contains(p, "round 1 of agent 2 of 2") || !strings.Contains(p, "same folder") {
+	l := Loop{Prompt: "p", Agents: two}
+	if p := prompt(l, 1, 1); !strings.Contains(p, "round 1 of agent 2 of 2") || !strings.Contains(p, "same folder") {
 		t.Errorf("%q", p)
 	}
-	r.loop.Race = "p"
-	if p := r.prompt(1, 1); strings.Contains(p, "same folder") {
+	l.Race = "p"
+	if p := prompt(l, 1, 1); strings.Contains(p, "same folder") {
 		t.Errorf("%q", p)
 	}
 }
@@ -399,7 +423,7 @@ func TestAFolderThatHoldsTheHomeIsWarnedAbout(t *testing.T) {
 		t.Fatal(err)
 	}
 	for dir, want := range map[string]bool{home: true, filepath.Dir(home): true, "/": true, project: false, home + "-other": false} {
-		warned := slices.ContainsFunc(Preflight(t.Context(), dir, nil), func(s string) bool { return strings.Contains(s, "everything in "+dir) })
+		warned := strings.Contains(DirWarning(dir), "everything in "+dir)
 		if warned != want {
 			t.Errorf("%s: warned %v, want %v", dir, warned, want)
 		}

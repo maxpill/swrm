@@ -1,0 +1,20 @@
+● find-one-slow-test   ! read-the-docs   ○ tidy                         [ ] loop
+until Sat 07:00, 19h left · 24 rounds, 1 failed · ~/acme/api, a worktree each
+Find one slow test and make it faster. Keep what it checks. Run the package's t…
+
+❯ ● claude@work                                                round 13 · 3m 12s
+    11 ok, 1 failed · +212 −40
+    read    store/watch_test.go
+    edit    store/watch_test.go  +6 −9
+    run     go test ./internal/store
+    TestWatch no longer sleeps. The slowest one is TestRetry now, 6 s.
+    run     go test ./...
+────────────────────────────────────────────────────────────────────────────────
+  ● claude@work-2                                               round 10 · 9m 0s
+    9 ok · +8 −130 · on claude@spare
+    run     rg -n 'time.Sleep' --glob '*_test.go'
+    Two cases overlap. I'll merge them and keep both names in the table.
+
+
+
+  ↓ 1 more agent

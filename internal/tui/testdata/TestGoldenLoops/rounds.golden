@@ -1,0 +1,20 @@
+  ● claude@work                                                                                        round 13 · 3m 12s
+    11 ok, 1 failed · +212 −40 · find-one-slow-test · ~/.config/swrm/race/find-one-slow-test/claude@work
+
+  ● 13  11:56  3m 12s  run go test ./...                  │ round 12 · 11:40 to 11:56 · on claude@spare                 
+❯ ✓ 12  11:40  16m 0s  I looked at the five slowest test… │                                                             
+  ✗ 11  11:20  12m 0s  Claude Code: API Error: 529 overl… │ I looked at the five slowest tests.                         
+  ○ 10  10:50  1m 30s  stopped before it was done         │                                                             
+                                                          │ • TestSyncTwice slept two seconds for a watcher that is     
+                                                          │   already closed.                                           
+                                                          │ • It waits on the channel now.                              
+                                                          │                                                             
+                                                          │ The test takes 0.04 s instead of 2.1 s. All tests of the    
+                                                          │ package pass.                                               
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             
+                                                          │                                                             

@@ -219,13 +219,17 @@ func (w *transcriptWriter) headline(msg int, c adapter.ToolCall, level, width in
 // callText names a call by what it was for: the files it changed, the agent's
 // own words, else its argument.
 func (w *transcriptWriter) callText(c adapter.ToolCall) string {
+	return callText(c, w.o.cwd, w.o.home)
+}
+
+func callText(c adapter.ToolCall, cwd, home string) string {
 	switch {
 	case len(c.Files) > 0:
-		return shortPaths(strings.Join(c.Files, ", "), w.o.cwd, w.o.home)
+		return shortPaths(strings.Join(c.Files, ", "), cwd, home)
 	case c.Label != "":
 		return c.Label
 	}
-	return w.summary(c)
+	return shortPaths(strings.Join(strings.Fields(c.Summary), " "), cwd, home)
 }
 
 // questions draws what the agent asked and what you answered. The first

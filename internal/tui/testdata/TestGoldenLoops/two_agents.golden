@@ -1,0 +1,20 @@
+● find-one-slow-test   ! read-the-docs   ○ tidy                                                                 [ ] loop
+until Sat 07:00, 19h left · 1 round · ~/acme/api, a worktree each · since 09:00 · keeps the Mac awake
+Find one slow test and make it faster. Keep what it checks. Run the package's tests before you finish, then commit with…
+
+❯ ● claude-1                                round 1 · 1m 0s │   ● codex-2                                round 2 · 1m 0s
+    no round done yet                                       │     1 ok
+    I'll time every test first, then take the slowest.      │     I'll time every test first, then take the slowest.
+    run     go test -json ./... | go run ./tools/slowest    │     run     go test -json ./... | go run ./tools/slowest
+    read    ~/.config/swrm/race/find-one-slow-test/claude@… │     read    ~/.config/swrm/race/find-one-slow-test/claude…
+    edit    ~/.config/swrm/race/find-one-slow-test/…  +6 −9 │     edit    ~/.config/swrm/race/find-one-slow-test…  +6 −9
+    run     go test ./internal/store                        │     run     go test ./internal/store
+    TestWatch no longer sleeps. The slowest one is          │     TestWatch no longer sleeps. The slowest one is
+    TestRetry now, 6 s.                                     │     TestRetry now, 6 s.
+    run     go test ./...                                   │     run     go test ./...
+                                                            │ 
+                                                            │ 
+                                                            │ 
+                                                            │ 
+                                                            │ 
+                                                            │ 

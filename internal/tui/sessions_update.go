@@ -77,6 +77,9 @@ func (s *sessionsScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 		r.following = true
 		return s, followCmd(r)
 
+	case openChatMsg:
+		return s, s.openTour(msg)
+
 	case readerFollowMsg:
 		return s, s.follow(msg)
 

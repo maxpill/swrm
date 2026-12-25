@@ -12,29 +12,29 @@ navigation                                                sync
                                                             esc           back / stop the scan                          
 sessions                                                                                                                
   enter         resume                                    loop                                                          
-  v             whole chat                                  ↑/↓           move                                          
-  shift+↑/↓     scroll the chat                             n             new loop                                      
-  c             continue in…                                enter         details                                       
-  f             fork in new tab                             x             stop                                          
-  e             export md                                   r             resume                                        
-  /             search                                      esc           back                                          
-  .             this project                                                                                            
-  @             profiles                                  reader (v on a session)                                       
-  p             pin                                         ↑/↓ or k/j      scroll                                      
-  t             tag                                         pgup/pgdn       page                                        
-  x             trash                                       ctrl+u/ctrl+d   half page                                   
-  u             undo trash                                  { / }           previous / next prompt of yours             
-  o             recent/cost                                 [ / ]           previous / next message                     
-  r             rescan                                      / then n/N      find as you type, next/prev                 
-  ←/→           backend                                     space           show more of what the cursor is on          
-                                                            t               detail: normal, full, brief                 
-stats                                                       b               prompt list on/off (wide terminals)         
-  ←/→           range                                       m               markdown on/off                             
-  r             refresh                                     r               reload (a live session follows by itself)   
-                                                            J / K           next / previous session                     
-manage                                                      y               copy the message to the clipboard           
-  ↑/↓           move                                        f / c           fork at message / continue elsewhere        
-  ←/→           tabs                                        e / enter       export markdown / resume                    
-  space         enable/disable                              click           go to a prompt or message, open a call      
-  enter         edit file                                                                                               
+  v             whole chat                                  arrows        move between agents                           
+  shift+↑/↓     scroll the chat                             [ / ]         previous / next loop                          
+  c             continue in…                                enter         rounds of the agent                           
+  f             fork in new tab                             v             whole chat                                    
+  e             export md                                   shift+↑/↓     scroll the answer                             
+  /             search                                      n             new loop                                      
+  .             this project                                e             change prompt, end, agents                    
+  @             profiles                                    x             stop an agent or the loop                     
+  p             pin                                         r             start an agent or loop again                  
+  t             tag                                         d             delete an ended loop                          
+  x             trash                                       esc           back                                          
+  u             undo trash                                                                                              
+  o             recent/cost                               reader (v on a session)                                       
+  r             rescan                                      ↑/↓ or k/j      scroll                                      
+  ←/→           backend                                     pgup/pgdn       page                                        
+                                                            ctrl+u/ctrl+d   half page                                   
+stats                                                       { / }           previous / next prompt of yours             
+  ←/→           range                                       [ / ]           previous / next message                     
+  r             refresh                                     / then n/N      find as you type, next/prev                 
+                                                            space           show more of what the cursor is on          
+manage                                                      t               detail: normal, full, brief                 
+  ↑/↓           move                                        b               prompt list on/off (wide terminals)         
+  ←/→           tabs                                        m               markdown on/off                             
+  space         enable/disable                              r               reload (a live session follows by itself)   
+  enter         edit file                                   J / K           next / previous session                     
 ↑/↓ scroll · esc close

@@ -1,20 +1,19 @@
-  ● find-one-slow-test           24 rounds, 1 failed  3h  │ read-the-docs                                               
-❯ ! read-the-docs                 cut off · 2 rounds  1d  │ cut off, started Thu 10:00                                  
-  ○ tidy                                     1 round  2d  │ ~/docs                                                      
-                                                          │                                                             
-                                                          │ Read the docs                                               
-                                                          │                                                             
-                                                          │ ! codex  2 ok                                               
-                                                          │     cut off                                                 
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
-                                                          │                                                             
+● find-one-slow-test   ! read-the-docs   ○ tidy                                                                 [ ] loop
+cut off, r goes on · 2 rounds · ~/docs · since Thu 10:00
+Read the docs
+
+❯ ! codex                                                                                                        cut off
+    2 ok
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -182,9 +182,12 @@ func (e *executor) Execute(ctx context.Context, ec *a2asrv.ExecutorContext) iter
 			res, runErr = delegate.Run(ctx, delegate.Task{
 				CLI: e.cfg.CLI, Variant: c.variant, Dir: e.cfg.Dir, SessionID: c.sessionID,
 				Prompt: prompt, Access: delegate.AccessFor(e.cfg.Write), Timeout: e.cfg.Timeout,
-			}, e.cfg.Log, func(tc adapter.ToolCall) {
+			}, e.cfg.Log, func(ev adapter.TaskEvent) {
+				if ev.Tool == nil {
+					return
+				}
 				select {
-				case calls <- strings.TrimSpace(tc.Name + " " + tc.Summary):
+				case calls <- strings.TrimSpace(ev.Tool.Name + " " + ev.Tool.Summary):
 				case <-ctx.Done():
 				}
 			})

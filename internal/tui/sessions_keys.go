@@ -133,6 +133,9 @@ func (s *sessionsScreen) Keys() []key.Binding {
 		}
 	}
 	if s.reader != nil {
+		if s.tour != nil && len(s.tour.keys) > 1 {
+			return tourKeys(s.reader.keys())
+		}
 		return s.reader.keys()
 	}
 	if s.filtering {

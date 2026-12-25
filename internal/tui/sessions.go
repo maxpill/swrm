@@ -122,6 +122,8 @@ type sessionsScreen struct {
 	reader      *reader
 	readerPrefs readerPrefs
 	readerGen   int
+	// tour is what the reader steps through when another screen opened it.
+	tour *readerTour
 	// readerCancel stops the transcript read in flight.
 	readerCancel context.CancelFunc
 
