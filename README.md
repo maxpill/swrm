@@ -19,7 +19,13 @@ macOS and Linux, on arm64 and amd64:
 curl -fsSL https://raw.githubusercontent.com/maxpill/swrm/main/install.sh | sh
 ```
 
-The script checks the download against the release's `SHA256SUMS` and puts one static binary in `~/.local/bin`. To build it yourself you need Go 1.26:
+The script checks the download against the release's `SHA256SUMS` and puts one static binary in `~/.local/bin`. With Homebrew:
+
+```sh
+brew install --cask maxpill/tap/swrm
+```
+
+To build it yourself you need Go 1.26:
 
 ```sh
 git clone https://github.com/maxpill/swrm && cd swrm && go build ./cmd/swrm
