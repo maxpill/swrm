@@ -260,6 +260,11 @@ func parseLiterals(text string) (lits []literal, ok bool) {
 		return s.lits, err == io.EOF
 	}
 	s := &tomlLiterals{text: text}
+	for _, bom := range []string{"\ufeff", "\xff\xfe", "\xfe\xff"} { // the TOML decoder passes them too
+		if strings.HasPrefix(text, bom) {
+			s.at = len(bom)
+		}
+	}
 	err := s.document()
 	return s.lits, err == nil
 }

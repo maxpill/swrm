@@ -125,6 +125,12 @@ func TestProfileSettingsDryRunDiffHidesProviders(t *testing.T) {
 	wantDiff(t, rep.Diffs[0].Text, `"statusLine": "s"`, `"theme": "dark"`)
 }
 
+// Some editors begin a file with a byte order mark.
+func TestMCPDiffHidesSecretsAfterAByteOrderMark(t *testing.T) {
+	before := "\ufeff[mcp_servers.a]\ncommand = \"x\"\nargs = [\"--token\", \"LEAK-1\"]\n"
+	wantDiff(t, mcpDiff("config.toml", before, before+"\n[mcp_servers.b]\ncommand = \"y\"\n"), `"--token", "REDACTED"`, `+command = "y"`)
+}
+
 // Two secrets that differ must still show as a change.
 func TestMCPDiffShowsThatASecretChanged(t *testing.T) {
 	diff := mcpDiff("f", `{"env": {"K": "LEAK-old"}}`+"\n", `{"env": {"K": "LEAK-new"}}`+"\n")

@@ -17,6 +17,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 ### Fixed
 
 - A word such as "down" typed fast into a form was taken for the arrow key.
+- `swrm sync --dry-run` could show a token from the arguments of an MCP server in Codex's `config.toml`, when the file began with a byte order mark.
 
 ## [0.3.0] - 2026-12-25
 
