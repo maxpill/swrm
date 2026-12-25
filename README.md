@@ -19,11 +19,14 @@ macOS and Linux, on arm64 and amd64:
 curl -fsSL https://raw.githubusercontent.com/maxpill/swrm/main/install.sh | sh
 ```
 
-The script checks the download against the release's `SHA256SUMS` and puts one static binary in `~/.local/bin`. With Homebrew:
+The script checks the download against the release's `SHA256SUMS` and puts one static binary in `~/.local/bin`. Or use a package manager:
 
 ```sh
 brew install --cask maxpill/tap/swrm
+uv tool install swrm-cli    # or: pipx install swrm-cli
 ```
+
+On PyPI the name is `swrm-cli`; `swrm` there is another project. `uvx swrm-cli` runs it without installing anything.
 
 To build it yourself you need Go 1.26:
 

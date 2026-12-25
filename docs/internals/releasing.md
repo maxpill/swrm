@@ -37,7 +37,8 @@ A tag such as `v0.3.0-rc1` becomes a prerelease. `install.sh` and `swrm self-upd
 - **Every caller must see a stable path.** The guard hook holds the full path of swrm, and an update moves a binary inside `node_modules`. `config.SwrmBinary` therefore pins the command on `PATH`, and pins nothing from the caches of `npx`, `pnpm dlx`, `uvx` and `pipx run`. A sync from there says so instead of writing the hook.
 - **`swrm self-update` leaves these installs alone** and prints the command of the package manager.
 - **No stored tokens.** Both registries trust `release.yml` in this repository (trusted publishing, OIDC). Renaming the file breaks both.
-- **A new npm package needs one publish by hand** before it can trust a workflow. Publish an empty `0.0.0`, then run `npm trust github <package> --repo maxpill/swrm --file release.yml --allow-publish`. The trust lapses when nothing is published within two days. PyPI accepts a pending publisher for a project that does not exist yet.
+- **A new npm package needs one publish by hand** before it can trust a workflow. Publish an empty `0.0.0`, then run `npm trust github <package> --repo maxpill/swrm --file release.yml --allow-publish`. The trust lapses when nothing is published within two days. On PyPI the publisher is set in the project's settings, under Publishing.
+- **PyPI rejects unusual ZIP files**, among them entries with a data descriptor, which Go's `zip.CreateHeader` always writes. `twine check` does not notice. The wheels are therefore written with `CreateRaw`, and a test guards it.
 - To try the packages before a tag, publish them to a local registry such as Verdaccio and install them in a container with a temporary `HOME`.
 
 ## Homebrew

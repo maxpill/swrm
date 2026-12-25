@@ -11,5 +11,5 @@ The first public release.
 - Two-way sync of skills, instructions, MCP servers, slash commands, subagents, guard rules and default models, with Cursor for MCP servers.
 - A command guard with one policy for every CLI.
 - Profiles for accounts and providers, with folder bindings, login state and plan usage.
-- Installs from Homebrew or with a script, for macOS and Linux on arm64 and amd64.
+- Installs from Homebrew, PyPI (as `swrm-cli`) or with a script, for macOS and Linux on arm64 and amd64.
 - `swrm ask` and an A2A server, `swrm race`, `swrm blame`, live sessions with macOS notifications, and usage statistics with a monthly budget.
