@@ -140,6 +140,7 @@ Drift is checked on every launch. It is not assumed.
 - Old files are pruned after 30 days.
 - The transcript directory is passed as an extra directory only where that does not change the workspace. For Claude this is `--add-dir=<dir>`, in the `=` form, before any prompt. `--add-dir` is variadic, so a separate value would swallow the prompt.
 - Antigravity records `--add-dir` as its workspace, so it gets no extra directory.
+- Codex gets none either. From 0.178 it refuses to resume or fork with `--add-dir`, and the flag only adds write access: Codex reads the file without it.
 
 ## Missing session folder
 

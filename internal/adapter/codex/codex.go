@@ -273,8 +273,6 @@ func (a *Adapter) InitialPromptArgs(prompt string) ([]string, error) {
 	return []string{prompt}, nil
 }
 
-func (a *Adapter) AddDirArgs(dir string) []string { return []string{"--add-dir", dir} }
-
 func (a *Adapter) ForHome(home string) adapter.Adapter {
 	c := *a
 	c.Home = home

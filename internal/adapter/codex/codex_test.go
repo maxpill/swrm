@@ -244,3 +244,10 @@ func scanRollout(ctx context.Context, path string) (rolloutMeta, error) {
 	m, _, err := resumeRollout(ctx, path, nil, adapter.SourceState{}, false)
 	return m, err
 }
+
+// Codex 0.178 refuses to resume or fork with --add-dir.
+func TestHandoffDirIsNotGranted(t *testing.T) {
+	if _, ok := any(New()).(adapter.ExtraDirs); ok {
+		t.Error("codex takes extra dirs, which codex resume refuses")
+	}
+}
