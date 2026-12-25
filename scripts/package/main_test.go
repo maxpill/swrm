@@ -7,11 +7,9 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -51,64 +49,6 @@ func release(t *testing.T, version string) string {
 		t.Fatal(err)
 	}
 	return dist
-}
-
-func TestNpmPackages(t *testing.T) {
-	out := filepath.Join(t.TempDir(), "out")
-	if err := run(release(t, "0.3.0-rc1"), out); err != nil {
-		t.Fatal(err)
-	}
-	read := func(dir string) manifest {
-		t.Helper()
-		data, err := os.ReadFile(filepath.Join(out, "npm", dir, "package.json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		var m manifest
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatal(err)
-		}
-		return m
-	}
-	top := read("swrm")
-	if len(top.Dependencies) != len(platforms) || top.Version != "0.3.0-rc1" {
-		t.Errorf("swrm = %+v", top)
-	}
-	for _, p := range platforms {
-		m := read(strings.TrimPrefix(p.npmName(), "@maxpill/"))
-		if m.Name != p.npmName() || top.Dependencies[m.Name] != m.Version || m.OS[0] != p.os || m.CPU[0] != p.cpu || m.Bin != nil {
-			t.Errorf("%s = %+v", p.npmName(), m)
-		}
-	}
-
-	// The layouts of npm install -g, of npx and bun, and of pnpm, each started through a link.
-	for name, platformDir := range map[string]string{
-		"nested":  "lib/swrm/node_modules/@maxpill/swrm-linux-x64",
-		"hoisted": "lib/@maxpill/swrm-linux-x64",
-	} {
-		root := t.TempDir()
-		for from, to := range map[string]string{"swrm": "lib/swrm", "swrm-linux-x64": platformDir} {
-			if err := os.CopyFS(filepath.Join(root, to), os.DirFS(filepath.Join(out, "npm", from))); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if err := os.Mkdir(filepath.Join(root, "bin"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		link := filepath.Join(root, "bin", "swrm")
-		if err := os.Symlink("../lib/swrm/bin/swrm", link); err != nil {
-			t.Fatal(err)
-		}
-		if got, err := exec.Command(link, "a b", "c").CombinedOutput(); err != nil || string(got) != "swrm a b c\n" {
-			t.Errorf("%s: %q, %v", name, got, err)
-		}
-		if err := os.RemoveAll(filepath.Join(root, filepath.FromSlash(platformDir))); err != nil {
-			t.Fatal(err)
-		}
-		if got, err := exec.Command(link).CombinedOutput(); err == nil || !strings.Contains(string(got), "optional dependencies") {
-			t.Errorf("%s without its binary: %q, %v", name, got, err)
-		}
-	}
 }
 
 func TestWheels(t *testing.T) {

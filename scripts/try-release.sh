@@ -24,13 +24,10 @@ check() {
   failed=1
 }
 
-npm_global() { npm install -g "swrm@$version" && "$(npm prefix -g)/bin/swrm" --version && npm uninstall -g swrm; }
 pipx_install() { pipx install --force "swrm-cli==$python_version" && "$(pipx environment --value PIPX_BIN_DIR)/swrm" --version && pipx uninstall swrm-cli; }
 brew_cask() { "$brew" install --cask maxpill/tap/swrm && "$("$brew" --prefix)/bin/swrm" --version && "$brew" uninstall --cask swrm; }
 script() { SWRM_VERSION=v$version SWRM_INSTALL_DIR=$HOME/try-swrm sh install.sh && "$HOME/try-swrm/swrm" --version; }
 
-check "npx" npx --yes "swrm@$version" --version
-check "npm install -g" npm_global
 check "uvx" uvx --refresh "swrm-cli@$python_version" --version
 check "pipx install" pipx_install
 check "install.sh" script

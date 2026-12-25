@@ -1,12 +1,11 @@
 # Releasing
 
-A pushed `v*` tag starts `.github/workflows/release.yml`. It runs vet and the tests with the race detector, then GoReleaser builds macOS and Linux archives for amd64 and arm64, writes `SHA256SUMS`, publishes the GitHub release and updates the Homebrew cask. Two more jobs put the same binaries on npm and PyPI, and a last one, `try`, installs the release from every channel on macOS and Linux.
+A pushed `v*` tag starts `.github/workflows/release.yml`. It runs vet and the tests with the race detector, then GoReleaser builds macOS and Linux archives for amd64 and arm64, writes `SHA256SUMS`, publishes the GitHub release and updates the Homebrew cask. The job `pypi` puts the same binaries on PyPI, and the last one, `try`, installs the release from every channel on macOS and Linux.
 
 | Channel         | Name                                             | Made by                              |
 | --------------- | ------------------------------------------------ | ------------------------------------ |
 | GitHub release  | `swrm_<version>_<os>_<arch>.tar.gz`              | GoReleaser                           |
 | Homebrew        | cask `maxpill/tap/swrm`                          | GoReleaser                           |
-| npm             | `swrm` and four `@maxpill/swrm-<os>-<cpu>`       | `scripts/package`, job `npm`         |
 | PyPI            | `swrm-cli`; `swrm` there is another project      | `scripts/package`, job `pypi`        |
 
 ## Cutting a release
@@ -17,9 +16,9 @@ A pushed `v*` tag starts `.github/workflows/release.yml`. It runs vet and the te
 4. Tag and push: `git tag v0.3.0 && git push origin v0.3.0`.
 5. The `try` job must be green. From the previous release, run `swrm self-update`.
 
-If `npm` or `pypi` fails, run that job again. Both read the archives of the published release and skip a version that is already there. A version number on npm or PyPI can never be used twice.
+If `pypi` fails, run that job again. It reads the archives of the published release and skips a version that is already there. A version number on PyPI can never be used twice.
 
-A tag such as `v0.3.0-rc1` becomes a prerelease. `install.sh` and `swrm self-update` follow `releases/latest`, so they never offer it. npm gets it under the tag `next`, PyPI as `0.3.0rc1`, and Homebrew not at all.
+A tag such as `v0.3.0-rc1` becomes a prerelease. `install.sh` and `swrm self-update` follow `releases/latest`, so they never offer it. PyPI gets it as `0.3.0rc1`, and Homebrew not at all.
 
 ## Rules
 
@@ -29,17 +28,15 @@ A tag such as `v0.3.0-rc1` becomes a prerelease. `install.sh` and `swrm self-upd
 - **Install recipes of other CLIs** have one source, `Descriptor().Install`. They run through `install.ShellCmd`, which is `bash -o pipefail -c`. Without `pipefail`, a failed `curl … | bash` exits 0.
 - **Licences.** `scripts/third-party-licenses.sh` runs before every build and collects the licence of each linked module, the Go standard library and `internal/chromalexers` into `licenses/`. The directory is generated and not committed.
 
-## npm and PyPI
+## PyPI
 
-`go run ./scripts/package <archives> <output>` checks the archives against `SHA256SUMS` and builds the npm folders and the wheels from them. Every channel therefore ships the same bytes.
+`go run ./scripts/package <archives> <output>` checks the archives against `SHA256SUMS` and builds the wheels from them. Every channel therefore ships the same bytes.
 
-- **No install script.** npm 12 does not run `postinstall`, so the binary comes from the platform package that npm picks through `optionalDependencies`. `bin/swrm` is a short shell script that finds it and replaces itself with it. No Node process stays behind.
-- **Every caller must see a stable path.** The guard hook holds the full path of swrm, and an update moves a binary inside `node_modules`. `config.SwrmBinary` therefore pins the command on `PATH`, and pins nothing from the caches of `npx`, `pnpm dlx`, `uvx` and `pipx run`. A sync from there says so instead of writing the hook.
+- **Every caller must see a stable path.** The guard hook holds the full path of swrm. `config.SwrmBinary` therefore pins the command on `PATH`, and pins nothing from the caches of `uvx` and `pipx run`. A sync from there says so instead of writing the hook.
 - **`swrm self-update` leaves these installs alone** and prints the command of the package manager.
-- **No stored tokens.** Both registries trust `release.yml` in this repository (trusted publishing, OIDC). Renaming the file breaks both.
-- **A new npm package needs one publish by hand** before it can trust a workflow. Publish an empty `0.0.0`, then run `npm trust github <package> --repo maxpill/swrm --file release.yml --allow-publish`. The trust lapses when nothing is published within two days. On PyPI the publisher is set in the project's settings, under Publishing.
+- **No stored tokens.** PyPI trusts `release.yml` in this repository (trusted publishing, OIDC). The publisher is set in the project's settings on PyPI, under Publishing. Renaming the file breaks it.
 - **PyPI rejects unusual ZIP files**, among them entries with a data descriptor, which Go's `zip.CreateHeader` always writes. `twine check` does not notice. The wheels are therefore written with `CreateRaw`, and a test guards it.
-- To try the packages before a tag, publish them to a local registry such as Verdaccio and install them in a container with a temporary `HOME`.
+- To try the wheels before a tag, install them with uv and pipx in a container.
 
 ## Homebrew
 

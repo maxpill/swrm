@@ -1,4 +1,4 @@
-// Command package turns the archives of a release into npm packages and Python wheels.
+// Command package turns the archives of a release into Python wheels.
 // Usage: go run ./scripts/package <folder with the archives and SHA256SUMS> <new output folder>
 package main
 
@@ -12,7 +12,6 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"hash/crc32"
@@ -37,26 +36,20 @@ var keywords = []string{"cli", "tui", "ai", "coding-agent", "claude-code", "code
 //go:embed README.md
 var readme string
 
-//go:embed npm-launcher.sh
-var npmLauncher []byte
-
 // uvx runs the command named like its package.
 const pyLauncher = "#!/bin/sh\nexec \"${0%/*}/swrm\" \"$@\"\n"
 
 type platform struct {
 	goos, goarch string
-	os, cpu      string // as Node names them
 	wheel        string // platform tags; Go 1.26 needs macOS 12, and the Linux binary is static
 }
 
 var platforms = []platform{
-	{"darwin", "arm64", "darwin", "arm64", "macosx_12_0_arm64"},
-	{"darwin", "amd64", "darwin", "x64", "macosx_12_0_x86_64"},
-	{"linux", "arm64", "linux", "arm64", "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64"},
-	{"linux", "amd64", "linux", "x64", "manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_1_x86_64"},
+	{"darwin", "arm64", "macosx_12_0_arm64"},
+	{"darwin", "amd64", "macosx_12_0_x86_64"},
+	{"linux", "arm64", "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64"},
+	{"linux", "amd64", "manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_1_x86_64"},
 }
-
-func (p platform) npmName() string { return "@maxpill/swrm-" + p.os + "-" + p.cpu }
 
 type file struct {
 	name string
@@ -99,16 +92,8 @@ func run(dist, out string) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		if err := writeFiles(filepath.Join(out, "npm", "swrm-"+p.os+"-"+p.cpu), npmPlatform(p, version, files)); err != nil {
-			return err
-		}
 		if err := writeWheel(filepath.Join(out, "pypi"), pyVersion, p.wheel, files); err != nil {
 			return err
-		}
-		if p == platforms[0] {
-			if err := writeFiles(filepath.Join(out, "npm", "swrm"), npmMain(version, files)); err != nil {
-				return err
-			}
 		}
 	}
 	return nil
@@ -185,74 +170,6 @@ func readArchive(name, sum string) ([]file, error) {
 	return files, nil
 }
 
-func describe(install, try string) []byte {
-	return []byte(strings.NewReplacer("{{install}}", install, "{{try}}", try).Replace(readme))
-}
-
-type repository struct {
-	Type string `json:"type"`
-	URL  string `json:"url"`
-}
-
-type manifest struct {
-	Name         string            `json:"name"`
-	Version      string            `json:"version"`
-	Description  string            `json:"description"`
-	Keywords     []string          `json:"keywords,omitempty"`
-	Homepage     string            `json:"homepage"`
-	License      string            `json:"license"`
-	Repository   repository        `json:"repository"`
-	Bin          map[string]string `json:"bin,omitempty"`
-	OS           []string          `json:"os"`
-	CPU          []string          `json:"cpu"`
-	Dependencies map[string]string `json:"optionalDependencies,omitempty"`
-}
-
-func (m manifest) file() file {
-	m.Homepage, m.License, m.Repository = repo, "MIT", repository{"git", "git+" + repo + ".git"}
-	data, err := json.MarshalIndent(m, "", "  ")
-	if err != nil {
-		panic(err)
-	}
-	return file{name: "package.json", data: append(data, '\n')}
-}
-
-func npmPlatform(p platform, version string, files []file) []file {
-	out := []file{
-		manifest{Name: p.npmName(), Version: version, Description: "The swrm binary for " + p.os + " on " + p.cpu,
-			OS: []string{p.os}, CPU: []string{p.cpu}}.file(),
-		{name: "README.md", data: []byte("The " + p.os + " " + p.cpu + " binary of [swrm](https://www.npmjs.com/package/swrm). Install `swrm` instead; npm then picks this package by itself.\n")},
-	}
-	for _, f := range files {
-		if f.exec {
-			f.name = "bin/" + f.name
-		}
-		out = append(out, f)
-	}
-	return out
-}
-
-func npmMain(version string, files []file) []file {
-	m := manifest{Name: "swrm", Version: version, Description: summary, Keywords: keywords,
-		Bin: map[string]string{"swrm": "bin/swrm"}, Dependencies: map[string]string{}}
-	for _, p := range platforms {
-		m.Dependencies[p.npmName()] = version
-		if !slices.Contains(m.OS, p.os) {
-			m.OS = append(m.OS, p.os)
-		}
-		if !slices.Contains(m.CPU, p.cpu) {
-			m.CPU = append(m.CPU, p.cpu)
-		}
-	}
-	out := []file{m.file(), {name: "README.md", data: describe("npm install -g swrm", "npx swrm")}, {"bin/swrm", npmLauncher, true}}
-	for _, f := range files {
-		if f.name == "LICENSE" {
-			out = append(out, f)
-		}
-	}
-	return out
-}
-
 func writeFiles(dir string, files []file) error {
 	for _, f := range files {
 		name := filepath.Join(dir, filepath.FromSlash(f.name))
@@ -307,8 +224,7 @@ func writeWheel(dir, version, tags string, files []file) error {
 	for _, name := range slices.Sorted(maps.Keys(links)) {
 		fmt.Fprintf(&meta, "Project-URL: %s, %s\n", name, links[name])
 	}
-	fmt.Fprintf(&meta, "Requires-Python: >=3.8\nDescription-Content-Type: text/markdown\n\n%s",
-		describe("uv tool install swrm-cli    # or: pipx install swrm-cli", "uvx swrm-cli"))
+	fmt.Fprintf(&meta, "Requires-Python: >=3.8\nDescription-Content-Type: text/markdown\n\n%s", readme)
 	contents = append(contents, file{name: info + "METADATA", data: []byte(meta.String())}, file{name: info + "WHEEL", data: []byte(wheel.String())})
 
 	var record strings.Builder

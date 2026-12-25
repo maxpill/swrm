@@ -71,7 +71,7 @@ The bundle holds the store and your profiles, without logins. Values that look l
 
 ## Updating and removing
 
-`swrm self-update` installs the latest release after checking its checksum. An swrm from npm, pnpm, Bun, uv, pipx or Homebrew is updated by that manager instead, and `self-update` prints the command. `swrm update --all` updates the vendor CLIs.
+`swrm self-update` installs the latest release after checking its checksum. An swrm from uv, pipx or Homebrew is updated by that manager instead, and `self-update` prints the command. `swrm update --all` updates the vendor CLIs.
 
 To remove swrm, first take its guard hook out of the CLIs, because the hook denies every command once the binary is gone:
 
